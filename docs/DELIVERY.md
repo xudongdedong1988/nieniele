@@ -104,7 +104,7 @@
 
 ## 4. 公开发布记录
 
-- **新仓库（public）**：<https://github.com/xudongdedong1988/nieniele>（独立 `git init`；`main` 已推；homepage、description、topics `h5 / squishy / stress-relief / vanilla-js` 已设置）。
+- **新仓库（public）**：<https://github.com/xudongdedong1988/nieniele>（独立 `git init`；`main` 已推；homepage、description、topics `h5 / squishy / stress-relief / vanilla-js` 已设置；发布页 <https://github.com/xudongdedong1988/nieniele/releases/tag/v1.0.0>）。
 - **线上**：<https://nieniele.xudongdedong.workers.dev/>，Cloudflare Workers 静态资源，Worker 名 `nieniele`，无后端；部署版本 ID `b7a23bfa-061e-4c70-b29b-741aeb1a9817`。`npm run deploy` = 构建 → `wrangler deploy` → 等线上首页与 `dist/index.html` 相同。
 - **构建**：`dist/` 12 个文件（`index.html` + 11 资源），由 `scripts/build.mjs` 生成；已注入 canonical、OG/Twitter meta（分享封面 `public/og.png`）与页脚真实源码链接。
 - **旧项目归档**：GitHub `xiaoman-slide` 已 Archived 只读；Release <https://github.com/xudongdedong1988/xiaoman-slide/releases/tag/v1.0.0> 指向 `213857e`；旧线上站不变（200，字节与快照一致）。本地归档在 `~/Desktop/GitHub项目-归档/`（README 已补记归档后状态，`SHA256SUMS.txt` 仍 47 项全通过）。
