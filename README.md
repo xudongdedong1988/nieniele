@@ -79,13 +79,15 @@ npm run dev              # 本地静态服务（默认 :4173），Ctrl+C 退出
 npm run test:browser     # 真实 Chrome：30 组检查 + 截图，桌面/平板/手机/触摸/键盘/两种模式/减少动效
 npm run build            # 生成干净的 dist/（含 SEO、OG 图、页脚仓库链接）
 npm run test:deployment  # 逐文件比较线上与 dist 的 SHA-256
-npm run test:anonymous   # 全新 Chrome 用户目录打开线上站、触摸一次并刷新
+npm run test:anonymous   # 全新 Chrome 用户目录打开线上站：软模式触摸一次 + 脆皮模式敲碎一只 + 刷新
 npm run deploy           # build → wrangler deploy → 等线上首页与 dist 一致
+npm run push             # 推送 main（Apple Git 的 HTTP/2 认证问题，见下方说明）
 node scripts/make-og.mjs # 需要时重画 1200×630 的分享封面 public/og.png
 ```
 
 - 浏览器验收使用本机 Chrome（`/Applications/Google Chrome.app/…`，可用 `CHROME_PATH` 指定）与 Node 22 自带的 WebSocket 直接驱动 CDP；不下载 Playwright / Puppeteer。无头 Chrome 在连续重 DOM 读取后偶尔需要一次 `captureScreenshot` 才续跑 rAF——测试脚本有针对这个环境特性的轻量唤醒，**不是页面的交互依赖**。
 - 上传到 Cloudflare 需要已登录的 `wrangler`；`npm run deploy` 只是构建并部署静态资源到独立 Worker `nieniele`。
+- **推送请用 `npm run push`**：Apple Git 2.50.1 在 HTTP/2 下，`POST /git-receive-pack` 不会带上前一次 GET 认证过的 Authorization 头，GitHub 会直接回 401，表现为 `RPC failed; HTTP 401`。`scripts/git-push.sh` 会在 push 时显式挂上认证头，让每个请求都成立。
 - 完整证据：`docs/screenshots/browser-proof.json`、`docs/evidence/deployment.json`、`docs/evidence/anonymous.json`、`docs/evidence/unit-tests.tap`，以及 `docs/screenshots/` 内的多分辨率截图（Chrome 设备模拟，非实体机）与两种模式截图。
 
 ### 目录
@@ -103,7 +105,7 @@ src/squishies.js        五只软角色：SVG 美术、台词、主题色
 src/crispy.js           糖壳桃桃：脆壳 SVG、主题色、crust 配色、台词
 public/                 favicon、1200×630 OG 封面
 tests/                  Node 单测 + Chrome CDP 验收 + 线上检查
-scripts/                build / check / serve / deploy / make-og
+scripts/                build / check / serve / deploy / make-og / git-push
 docs/                   RESEARCH-crispy / DESIGN-v1.1 / ART-CONTRACT* / DELIVERY / 截图与证据
 wrangler.jsonc          Cloudflare Workers 静态资源（nieniele）
 ```

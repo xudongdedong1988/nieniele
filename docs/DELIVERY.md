@@ -7,7 +7,7 @@
 ## 一句话状态
 
 - **v1.0 已完成并公开。** 在线玩：[https://nieniele.xudongdedong.workers.dev/](https://nieniele.xudongdedong.workers.dev/)；源码：[https://github.com/xudongdedong1988/nieniele](https://github.com/xudongdedong1988/nieniele)。上一个项目「小满 · 数字华容道」原样保留并已归档，新旧两个项目各自有独立目录、Git 仓库、线上地址与本地存储键，彼此不混用。
-- **v1.1「脆皮捏捏」已在本机实现并通过验收**：两种模式、第六只角色「糖壳桃桃」、独立脆响统计、旧存档自动兼容。**但截至本记录，v1.1 的代码仍只在本地工作区（未提交、未部署）**：线上地址与 `docs/evidence/deployment.json`、`docs/evidence/anonymous.json` 仍是 v1.0 的版本，需要在部署阶段重新生成。v1.1 的本地证据已经全部刷新（见第 9 节）。
+- **v1.1「脆皮捏捏」已实现、已提交、已部署上线。** 两种模式（捏捏乐 / 脆皮捏捏）、第六只角色「糖壳桃桃」、独立的今日脆响统计、旧存档自动兼容；线上已是 v1.1，14 个线上文件与本地 `dist` 逐字节一致，匿名访客可切到脆皮模式敲碎一只并在刷新后保留。
 
 ---
 
@@ -213,6 +213,8 @@
 | 单元测试 | `npm test` | **47 / 47 通过**（0 失败 / 0 跳过）。按文件分：核心规则与存档 21 条（含 v1.1 迁移 / 脆皮计数 / 脆皮跨日 / 脆皮分享 / 非法日期兜底 9 条）、脆壳规则与糖壳桃桃 11 条（含 NaN 防护与低帧率破壳）、五只软角色 4 条、物理 6 条、存储 5 条。 | [unit-tests.tap](evidence/unit-tests.tap) |
 | 静态检查 | `npm run check` | **通过**：「语法、相对引用、页面元素、角色契约、无外部运行依赖、核心规则与物理、响应式样式」。 | [check.txt](evidence/check.txt) |
 | 真实 Chrome 验收 | `SITE_ROOT=dist npm run test:browser` | **30 组通过，0 个脚本/控制台错误**（本次直接测构建产物 `dist/`）。视口 1280×960 / 768×1024 / 390×844 / 320×568；截图与 `browser-proof.json` 由脚本重新生成。 | [browser-run.txt](evidence/browser-run.txt) · [browser-proof.json](screenshots/browser-proof.json) |
+| 线上逐文件校验 | `npm run test:deployment` | **14 个线上文件全部 HTTP 200，且 SHA-256 与本地 `dist` 逐一一致**；根地址 = 本地首页（14,222 字节）；不存在路径 404。 | [deployment.json](evidence/deployment.json) |
+| 匿名新访客 | `npm run test:anonymous` | **5 项通过，0 脚本错误**：全新 Chrome 用户目录 + 真实公网地址 + 390×844 触摸。软模式按下 +1 / 深捏 +1 → 刷新保留；切到脆皮模式连点敲碎一只 → 今日脆响 +1 且软计数不受影响 → 刷新后两套计数都保留。 | [anonymous.json](evidence/anonymous.json) |
 
 30 组 = v1.0 的 21 组全部回归通过 + 脆皮模式新增 9 组（模式切换、脆壳连点、碎后软芯与再来一只、按住与键盘、刷新保持、切回捏捏乐、390 脆皮手机视图、320 脆皮窄屏、减少动态效果 · 脆皮）。每一组的完整逐行输出见 [browser-run.txt](evidence/browser-run.txt)。
 
@@ -234,7 +236,7 @@ v1.1 的截图：`desktop-crispy-home` / `crack1` / `crack3` / `broken` / `core`
 | 8 | 跨日：脆皮今日归零、累计保留；软计数同样规则 | unit-tests「脆皮每日跨日：crispy.daily 归零、crispy.total 保留，软模式不受影响」「ensureToday 同时清零两种模式的今日，不碰累计」「addCrispBreak 跨日自动把脆皮今日清零，累计继续」 | ✅ 规则由单测覆盖（**浏览器的跨日组只验证软模式，没有脆皮跨日的浏览器断言**） |
 | 9 | 减少动态效果：脆皮仍可捏碎、计数正确，但无粒子 / 动画震动；有替代文本 | browser-run「prefers-reduced-motion · 脆皮」（糖壳仍能按到咔嚓、脆响 +1、无粒子、无震屏、壳片静态、0 脚本错误） | ✅ 通过 |
 | 10 | 既有软模式 21 组回归全过；无横向溢出（1280×960 / 768×1024 / 390×844 / 320×568）；0 个脚本错误 | browser-run.txt 全量 30 组含原 21 组；unit-tests.tap 47 条全过；check.txt 通过 | ✅ 通过 |
-| 11 | 线上：resize 后仍是同一个 Worker 地址，dist 文件哈希一致，匿名访客可切到脆皮捏碎一只并刷新保留 | **未完成**：本机实测线上 `https://nieniele.xudongdedong.workers.dev/` 返回 HTTP 200 / 11,999 字节，首页**不含「脆皮」**——线上仍是 v1.0。`docs/evidence/deployment.json` 与 `docs/evidence/anonymous.json` 目前是 v1.0 的文件，本次未改动；v1.1 需要在部署阶段重新生成（`npm run test:deployment` / `npm run test:anonymous`） | ⏳ 待部署阶段 |
+| 11 | 线上：resize 后仍是同一个 Worker 地址，dist 文件哈希一致，匿名访客可切到脆皮捏碎一只并刷新保留 | **已上线**：`npm run deploy` 已把 v1.1 部署到 `https://nieniele.xudongdedong.workers.dev`（Worker 版本 `0dedcd1f`）；`npm run test:deployment` 逐文件校验 **14 个线上文件全部 HTTP 200 且 SHA-256 与本地 `dist` 一致**（含 `src/crispy.js`、`src/crispy-rules.js`），不存在路径 404；`npm run test:anonymous` 用全新 Chrome 用户目录访问线上站，**5 项检查通过、0 脚本错误**：软模式触摸 +1 / 深捏 +1 → 刷新保留；再切到脆皮模式连点敲碎一只 → **今日脆响 +1 且软模式的 2 下不受影响** → 刷新后仍在脆皮模式、两套计数都保留。证据见 [deployment.json](evidence/deployment.json) 与 [anonymous.json](evidence/anonymous.json) | ✅ 通过 |
 | 12 | 华容道仓库 `isArchived=false`、Issues / PR 可用；旧目录改名后本地 git / worktree / 旧线上站正常，两项目不同目录、都公开 | 本机只读核对：`gh repo view xudongdedong1988/xiaoman-slide` → `isArchived=false`、`visibility=PUBLIC`、`hasIssuesEnabled=true`；旧线上站 HTTP 200 / 10,147 字节（与 v1.0 记录一致）；旧仓库本地 HEAD `2c6d5ec`、tag `v1.0.0` 在位，工作目录已更名为 `~/Desktop/GitHub项目-华容道`，归档快照仍在 `~/Desktop/GitHub项目-归档/`；本仓库远端为 `https://github.com/xudongdedong1988/nieniele.git`，两个目录、仓库、线上地址、存储键互不混用 | ✅ 已核对 |
 
 ## 10. 已知边界与明确不做的事（v1.1）
@@ -247,7 +249,6 @@ v1.1 的截图：`desktop-crispy-home` / `crack1` / `crack3` / `broken` / `core`
 - **仍不是触觉反馈设备**：没有真实物理回弹与压力感应；视觉弹簧、合成音、粒子是它的替代。未加振动。
 - **没有实体机与跨浏览器验证**：手机 / 平板验收是 Chrome 设备模拟 + CDP 真实触摸事件，**没有在实体 iPhone / Android 上测试**；Safari、Firefox 未做真机验证。
 - **没有账号、云同步、排行榜、埋点与统计**，因此无法宣称访客数、完成率或留存；清除站点数据会丢记录。
-- **v1.1 尚未提交与部署**：本记录对应的代码仍在本地工作区；线上 `nieniele.xudongdedong.workers.dev` 目前提供的是 v1.0。部署与线上证据（`docs/evidence/deployment.json`、`docs/evidence/anonymous.json`）由部署阶段补齐。
 - **明确不做**（与设计一致）：3D / WebGL、爆浆液体、食材浪费与「吃掉」、一次性付费、外部项目美术 / 声音 / 代码的复制、治疗焦虑之类的医疗宣称、任何统计脚本；也不做提示音轰炸与强制分享。
 
 ## 11. v1.1 过程中真正修掉的缺陷
@@ -266,6 +267,11 @@ npm run check            # 静态检查
 npm run build            # 先构建（构建里有 dist 模块完整性断言）
 SITE_ROOT=dist npm run test:browser   # 真实 Chrome：30 组检查 + 截图（会重写 docs/screenshots/ 与 browser-proof.json）
 npm run deploy           # build → wrangler deploy → 等线上首页与 dist 一致
+npm run test:deployment  # 逐文件比较线上与 dist 的 SHA-256
+npm run test:anonymous   # 全新用户目录访问线上站：软 + 脆两种模式
+npm run push             # 推送 main
 ```
 
 需要 Node ≥ 22、本机 Chrome、已登录的 `wrangler` 与 `gh`。无第三方运行依赖，无需 `npm install`。
+
+> 推送请用 `npm run push` 而不是 `git push`：Apple Git 2.50.1 在 HTTP/2 下，`POST /git-receive-pack` 不会带上前一次 GET 认证过的 Authorization 头，GitHub 会回 401（`RPC failed; HTTP 401`）。`scripts/git-push.sh` 在 push 时显式挂上认证头，让每个请求都带上凭据。
