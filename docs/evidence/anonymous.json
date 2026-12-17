@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17T10:31:13.130Z",
+  "date": "2026-12-17T13:05:00.888Z",
   "url": "https://nieniele.xudongdedong.workers.dev/",
   "freshProfile": true,
   "viewport": "390×844",
@@ -17,6 +17,14 @@
     {
       "name": "刷新后保留",
       "detail": "匿名访客刷新线上页，今日 2 下与角色仍在 localStorage"
+    },
+    {
+      "name": "线上脆皮捏捏",
+      "detail": "匿名访客切到脆皮模式、连点敲碎一只：今日脆响 +1，软模式的 2 下不受影响"
+    },
+    {
+      "name": "线上脆皮刷新保留",
+      "detail": "刷新后仍在脆皮模式，今日脆响 1 只与软模式 2 下都保留"
     }
   ],
   "errors": [],

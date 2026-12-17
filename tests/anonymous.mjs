@@ -128,6 +128,64 @@ try {
   assert.equal(s.character, 'peach');
   assert.ok(s.stored && JSON.parse(s.stored).daily.count === 2);
   note('刷新后保留', '匿名访客刷新线上页，今日 2 下与角色仍在 localStorage');
+
+  /* ---------- v1.1：线上匿名访客也能玩脆皮捏捏 ---------- */
+  await evaluate(`document.getElementById('mode-crispy').click()`);
+  await pause(400);
+  const crisp = await evaluate(`(() => ({
+    mode: document.body.dataset.mode,
+    character: document.body.dataset.character,
+    heading: document.getElementById('today-heading').textContent,
+    count: Number(document.getElementById('today-count').textContent),
+    crackLayers: document.querySelectorAll('.crisp-cracks').length,
+    stored: JSON.parse(localStorage.getItem('nieniele.profile.v1')),
+  }))()`);
+  assert.equal(crisp.mode, 'crispy', '线上应能切到脆皮模式');
+  assert.equal(crisp.character, 'sugar-peach', '脆皮模式应换成糖壳桃桃');
+  assert.equal(crisp.heading, '今日脆响');
+  assert.equal(crisp.count, 0, '刚切到脆皮模式时今日脆响应为 0');
+  assert.equal(crisp.stored.mode, 'crispy', '模式应已写入 localStorage');
+  assert.equal(crisp.stored.crispy.daily.count, 0);
+  assert.equal(crisp.stored.daily.count, 2, '软模式的 2 下不应被脆皮模式清掉');
+  await writeFile(resolve(root, 'docs', 'screenshots', 'live-mobile-crispy.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+
+  // 连点 5 下把糖壳敲碎：脆响 +1，软计数不动。
+  const crispCenter = await evaluate(`(() => { const r = document.getElementById('stage').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`);
+  for (let i = 0; i < 5; i++) {
+    const p = [{ x: crispCenter.x, y: crispCenter.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+    await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: p });
+    await pause(50);
+    await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await pause(120);
+  }
+  await pause(600);
+  const afterBreak = await evaluate(`(() => ({
+    count: Number(document.getElementById('today-count').textContent),
+    core: document.getElementById('squishy').classList.contains('is-core'),
+    recoatHidden: document.getElementById('recoat').hidden,
+    stored: JSON.parse(localStorage.getItem('nieniele.profile.v1')),
+  }))()`);
+  assert.equal(afterBreak.count, 1, '线上敲碎一只应记 1 只脆响');
+  assert.equal(afterBreak.core, true, '敲碎后应换成桃气包软芯');
+  assert.equal(afterBreak.recoatHidden, false, '敲碎后应出现「再来一只」');
+  assert.equal(afterBreak.stored.crispy.daily.count, 1);
+  assert.equal(afterBreak.stored.crispy.total, 1);
+  assert.equal(afterBreak.stored.daily.count, 2, '软模式计数不应被脆皮模式改动');
+  await writeFile(resolve(root, 'docs', 'screenshots', 'live-mobile-crispy-broken.png'), Buffer.from((await call('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  note('线上脆皮捏捏', '匿名访客切到脆皮模式、连点敲碎一只：今日脆响 +1，软模式的 2 下不受影响');
+
+  await navigate();
+  const afterReload = await evaluate(`(() => ({
+    mode: document.body.dataset.mode,
+    count: Number(document.getElementById('today-count').textContent),
+    stored: JSON.parse(localStorage.getItem('nieniele.profile.v1')),
+  }))()`);
+  assert.equal(afterReload.mode, 'crispy', '刷新后应仍在脆皮模式');
+  assert.equal(afterReload.count, 1, '刷新后今日脆响应保留');
+  assert.equal(afterReload.stored.crispy.total, 1);
+  assert.equal(afterReload.stored.daily.count, 2, '刷新后软计数也应保留');
+  note('线上脆皮刷新保留', '刷新后仍在脆皮模式，今日脆响 1 只与软模式 2 下都保留');
+
   assert.deepEqual(errors, [], `线上页面出现脚本错误：\n${errors.join('\n')}`);
 
   const version = await call('Browser.getVersion').catch(() => null);
