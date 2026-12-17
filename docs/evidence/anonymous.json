@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-17T10:31:13.130Z",
+  "url": "https://nieniele.xudongdedong.workers.dev/",
+  "freshProfile": true,
+  "viewport": "390×844",
+  "browser": "Chrome/159.0.8154.108",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "checks": [
+    {
+      "name": "匿名访客打开线上站",
+      "detail": "全新用户目录、390×844、无本地数据：标题/0 下/五只角色/无横向溢出/源码链接正确"
+    },
+    {
+      "name": "线上真实触摸",
+      "detail": "新访客触摸按下 +1、0.8 秒深捏 +1，松手后 STOP；没有登录或本地旧数据"
+    },
+    {
+      "name": "刷新后保留",
+      "detail": "匿名访客刷新线上页，今日 2 下与角色仍在 localStorage"
+    }
+  ],
+  "errors": [],
+  "result": "passed"
+}

@@ -1,0 +1,9 @@
+
+> nieniele@1.0.0 test:anonymous
+> node tests/anonymous.mjs
+
+PASS 匿名访客打开线上站 — 全新用户目录、390×844、无本地数据：标题/0 下/五只角色/无横向溢出/源码链接正确
+PASS 线上真实触摸 — 新访客触摸按下 +1、0.8 秒深捏 +1，松手后 STOP；没有登录或本地旧数据
+PASS 刷新后保留 — 匿名访客刷新线上页，今日 2 下与角色仍在 localStorage
+
+匿名访客线上验收通过（3 项），0 个脚本错误；证据已写入 docs/evidence/anonymous.json。

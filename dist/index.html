@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>捏捏乐 · 软乎乎解压屋</title>
+  <meta name="description" content="打开就能捏的线上捏捏乐：五只 Q 弹捏捏，按住、拖一拖，听它啵叽一声，把烦恼捏软。">
+  <meta name="theme-color" content="#FFF2E9">
+  <link rel="icon" href="./public/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="canonical" href="https://nieniele.xudongdedong.workers.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="捏捏乐">
+  <meta property="og:title" content="捏捏乐 · 软乎乎解压屋">
+  <meta property="og:description" content="捏一下，烦恼软掉。五只 Q 弹捏捏，打开就能捏。">
+  <meta property="og:url" content="https://nieniele.xudongdedong.workers.dev/">
+  <meta property="og:image" content="https://nieniele.xudongdedong.workers.dev/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="捏捏乐的桃气包与「捏一下，烦恼软掉」标题">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="application-name" content="捏捏乐">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body data-character="peach">
+  <a class="skip-link" href="#stage">直接去捏</a>
+
+  <div class="backdrop" aria-hidden="true">
+    <span class="backdrop-blob backdrop-blob--one"></span>
+    <span class="backdrop-blob backdrop-blob--two"></span>
+    <span class="backdrop-blob backdrop-blob--three"></span>
+    <span class="backdrop-dots"></span>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="捏捏乐，回到首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="28" height="28" focusable="false">
+          <path d="M20 4.6c7.1 0 13 4.8 13 11.7 0 8.1-6 15.1-13 15.1S7 24.4 7 16.3C7 9.4 12.9 4.6 20 4.6Z" fill="#FFF7EC"/>
+          <circle cx="15.4" cy="16.2" r="1.6" fill="#3E2D27"/>
+          <circle cx="24.6" cy="16.2" r="1.6" fill="#3E2D27"/>
+          <path d="M16.6 21.1c1.9 1.9 4.9 1.9 6.8 0" fill="none" stroke="#3E2D27" stroke-width="1.8" stroke-linecap="round"/>
+          <ellipse cx="11.8" cy="20" rx="2.2" ry="1.3" fill="#FF9FB7" opacity=".8"/>
+          <ellipse cx="28.2" cy="20" rx="2.2" ry="1.3" fill="#FF9FB7" opacity=".8"/>
+        </svg>
+      </span>
+      <span class="brand-type">
+        <span class="brand-name">捏捏乐</span>
+        <span class="brand-sub">SOFTLY SQUISHY</span>
+      </span>
+    </a>
+
+    <div class="top-actions" aria-label="设置">
+      <button id="sound-toggle" class="chip-btn" type="button" aria-pressed="true" aria-label="音效：开">
+        <svg class="icon icon--sound" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9.4v5.2h3.3l4.2 3.2V6.2L7.3 9.4H4Z" fill="currentColor" stroke="none"/>
+          <path class="sound-wave sound-wave--one" d="M14.7 9.2c1.2 1.5 1.2 4.1 0 5.6"/>
+          <path class="sound-wave sound-wave--two" d="M17.4 6.8c2.5 2.9 2.5 7.5 0 10.4"/>
+          <path class="sound-slash" d="m14.6 9.2 6 5.6M20.6 9.2l-6 5.6"/>
+        </svg>
+        <span class="chip-text">音效</span>
+        <span id="sound-state" class="chip-state">开</span>
+      </button>
+      <button id="help-open" class="chip-btn" type="button" aria-haspopup="dialog">
+        <span class="help-mark" aria-hidden="true">?</span>
+        <span class="chip-text">怎么玩</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="intro" aria-labelledby="hero-title">
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>今日份的软乎乎，已就位</p>
+      <h1 id="hero-title">
+        <span class="headline-line">捏一下，</span>
+        <span class="headline-mark">烦恼软掉。</span>
+      </h1>
+      <p class="lede">五只 Q 弹捏捏，按住、拖一拖，再听它<span class="nowrap">「啵叽」</span>一声。两分钟，把紧绷的神经泡进棉花糖里。</p>
+      <ul class="perks" aria-label="三个小承诺">
+        <li>打开就捏</li>
+        <li>不用登录</li>
+        <li>只记在这台设备</li>
+      </ul>
+      <p class="intro-sticker" aria-hidden="true"><span>100% 手捏</span><span>0% 内耗</span></p>
+    </section>
+
+    <section class="playground" aria-label="捏捏舞台">
+      <div class="stage-shell">
+        <span class="sticker sticker--soft" aria-hidden="true">SOFT!</span>
+        <span class="sticker sticker--q" aria-hidden="true">Q 弹</span>
+        <span class="doodle doodle--spark" aria-hidden="true">✦</span>
+        <span class="doodle doodle--ring" aria-hidden="true"></span>
+
+        <div id="stage" class="stage" tabindex="0" role="button" aria-label="按住、拖动或按空格，捏一捏桃气包">
+          <span class="stage-ring" aria-hidden="true"></span>
+          <span class="stage-sheen" aria-hidden="true"></span>
+          <div id="squishy-shadow" class="squishy-shadow" aria-hidden="true"></div>
+          <div id="squishy" class="squishy" aria-hidden="true"></div>
+          <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+        </div>
+
+        <p id="hint" class="hint" aria-hidden="true">
+          <span class="hint-hand">☝</span><span id="hint-text">按住 · 捏一捏</span>
+        </p>
+      </div>
+
+      <div class="stage-caption">
+        <p id="reaction" class="reaction" aria-live="polite">桃气包，准备好了。</p>
+        <p id="combo" class="combo" aria-hidden="true"></p>
+      </div>
+    </section>
+
+    <aside class="dashboard" aria-label="今日软乎乎">
+      <section class="panel stat-panel" id="stat-panel" aria-labelledby="today-heading">
+        <div class="panel-head">
+          <h2 class="panel-kicker" id="today-heading">今日软乎乎</h2>
+          <span class="date-chip"><span class="date-spark" aria-hidden="true">✦</span><span id="today-date">12.17</span></span>
+        </div>
+        <p class="count-line">
+          <strong id="today-count">0</strong><span class="count-unit">下</span>
+          <span id="today-gain" class="count-gain" aria-hidden="true">+1</span>
+        </p>
+        <div id="meter" class="meter" role="progressbar" aria-label="今日软乎乎进度" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
+          <span id="meter-fill" class="meter-fill"></span>
+        </div>
+        <p id="goal-text" class="goal-text">捏第一下，启动今日份软乎乎。</p>
+        <dl class="stat-grid">
+          <div>
+            <dt>今日最爱</dt>
+            <dd id="fav-name">等你来捏</dd>
+          </div>
+          <div>
+            <dt>累计捏捏</dt>
+            <dd><span id="total-count">0</span> 下</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="panel squad-panel" aria-labelledby="squad-title">
+        <div class="panel-head">
+          <h2 id="squad-title">挑一只捏捏</h2>
+          <span class="panel-meta">5 只软乎乎</span>
+        </div>
+        <div id="squad" class="squad" role="radiogroup" aria-labelledby="squad-title"></div>
+      </section>
+
+      <button id="share" class="btn btn--share" type="button">
+        <span class="share-heart" aria-hidden="true">♡</span>
+        <span class="share-copy">
+          <strong>把软乎乎分给朋友</strong>
+          <small>带上今日的数字和这只捏捏</small>
+        </span>
+        <span class="share-arrow" aria-hidden="true">↗</span>
+      </button>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <p>捏捏乐 · 不收集你的数据，所有软乎乎只留在这台设备。</p>
+    <p class="footer-links">
+      <a id="source-link" href="https://github.com/xudongdedong1988/nieniele" rel="noopener">开源仓库</a>
+      <span aria-hidden="true">·</span>
+      <button id="help-link" class="link-btn" type="button">怎么玩</button>
+      <span aria-hidden="true">·</span>
+      <span>捏捏解压，不替代专业帮助</span>
+    </p>
+  </footer>
+
+  <dialog id="help-dialog" class="sheet" aria-labelledby="help-title">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <p class="sheet-kicker">HOW TO SQUISH</p>
+          <h2 id="help-title">怎么捏，才最软？</h2>
+        </div>
+        <form method="dialog">
+          <button id="help-close" class="icon-btn" type="submit" aria-label="关闭玩法说明">
+            <span aria-hidden="true">×</span>
+          </button>
+        </form>
+      </div>
+      <div class="sheet-body">
+        <ol class="help-steps">
+          <li>
+            <span class="step-badge" aria-hidden="true">捏</span>
+            <div>
+              <h3>按住它，别客气</h3>
+              <p>鼠标或手指按在捏捏身上；也可以先聚焦舞台，再按住空格 / 回车。按住越久，它越扁。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge" aria-hidden="true">深</span>
+            <div>
+              <h3>深捏多一下</h3>
+              <p>一次按住超过 0.8 秒，就多算一次「深捏」：今日软乎乎自动 +1 下（连同基础的一下，共 +2）。慢一点，更解压。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge" aria-hidden="true">拖</span>
+            <div>
+              <h3>拖一拖，换姿势</h3>
+              <p>按住后左右、上下拖动，捏捏会跟着歪头。两根手指一起按，还能捏得更深。松手后它会 Q 弹回位。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge" aria-hidden="true">满</span>
+            <div>
+              <h3>每天 30 下，软乎乎满格</h3>
+              <p>今日满格之后还可以继续捏。过了本机零点，今日计数重新开始；累计次数、今日最爱和你的选择会留下。</p>
+            </div>
+          </li>
+        </ol>
+        <p class="help-note"><span aria-hidden="true">☺</span> 右上角可以关掉音效。不登录、不上传、没有排行榜；捏捏记录只在这台浏览器的本地存储里。清除站点数据，它们就会被清掉。</p>
+        <form method="dialog">
+          <button id="help-close-primary" class="btn btn--primary btn--wide" type="submit">知道啦，去捏一捏</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="share-dialog" class="sheet sheet--share" aria-labelledby="share-title">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div>
+          <p class="sheet-kicker">SHARE THE SOFTNESS</p>
+          <h2 id="share-title">把这段话分给朋友</h2>
+        </div>
+        <form method="dialog">
+          <button class="icon-btn" type="submit" aria-label="关闭分享文案">
+            <span aria-hidden="true">×</span>
+          </button>
+        </form>
+      </div>
+      <div class="sheet-body">
+        <p class="help-note">这台设备的剪贴板暂时没有打开。长按或选中下面的文字，就能复制啦。</p>
+        <textarea id="share-text" class="share-text" readonly rows="4" aria-label="分享文案"></textarea>
+        <form method="dialog">
+          <button class="btn btn--primary btn--wide" type="submit">好的</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">捏捏乐需要打开 JavaScript 才能捏。请在浏览器设置里允许后刷新页面。</p>
+  </noscript>
+</body>
+</html>

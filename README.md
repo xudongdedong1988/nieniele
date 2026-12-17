@@ -14,7 +14,7 @@
 - **交付记录（做成了什么、怎么验的）：** [docs/DELIVERY.md](docs/DELIVERY.md)
 - **设计 Brief 与验收：** [PROJECT_BRIEF.md](PROJECT_BRIEF.md)
 
-手机扫码或直接在浏览器打开上面的链接，就能开始。本地试玩：在本目录运行 `npm run dev`，打开终端显示的地址；或者直接打开根目录的 `index.html`（模块脚本建议走本地服务）。
+手机扫码或直接在浏览器打开上面的链接，就能开始。本地试玩：在本目录运行 `npm run dev`，打开终端显示的地址。页面用的是原生 ES Modules，直接双击 `index.html` 会被部分浏览器的本地文件 CORS 拦住，请走本地服务。
 
 ## 怎么玩
 

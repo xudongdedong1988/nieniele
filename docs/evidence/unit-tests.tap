@@ -1,0 +1,176 @@
+
+> nieniele@1.0.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: 五只捏捏按固定顺序，名字与默认角色正确
+ok 1 - 五只捏捏按固定顺序，名字与默认角色正确
+  ---
+  duration_ms: 0.848834
+  type: 'test'
+  ...
+# Subtest: 每只都有标签、4 句台词和完整的 7 项主题色
+ok 2 - 每只都有标签、4 句台词和完整的 7 项主题色
+  ---
+  duration_ms: 0.360834
+  type: 'test'
+  ...
+# Subtest: 主题色对比度：accentDeep 在奶油底、卡片底、soft 淡底上都 ≥ 4.5:1
+ok 3 - 主题色对比度：accentDeep 在奶油底、卡片底、soft 淡底上都 ≥ 4.5:1
+  ---
+  duration_ms: 0.7685
+  type: 'test'
+  ...
+# Subtest: 每只艺术字都是自包含的 320 视图盒内联 SVG，带表情切换约定
+ok 4 - 每只艺术字都是自包含的 320 视图盒内联 SVG，带表情切换约定
+  ---
+  duration_ms: 0.705667
+  type: 'test'
+  ...
+# Subtest: dateKey 用本机日历，跨月/天都补零
+ok 5 - dateKey 用本机日历，跨月/天都补零
+  ---
+  duration_ms: 7.804792
+  type: 'test'
+  ...
+# Subtest: 默认档案：干净的今日 0、累计 0、音效开、默认桃气包
+ok 6 - 默认档案：干净的今日 0、累计 0、音效开、默认桃气包
+  ---
+  duration_ms: 0.557875
+  type: 'test'
+  ...
+# Subtest: normalizeProfile：损坏数据不白屏，未知角色被丢弃，坏计数归零
+ok 7 - normalizeProfile：损坏数据不白屏，未知角色被丢弃，坏计数归零
+  ---
+  duration_ms: 1.165167
+  type: 'test'
+  ...
+# Subtest: normalizeProfile：隔日把今日计数清零，累计与偏好保留
+ok 8 - normalizeProfile：隔日把今日计数清零，累计与偏好保留
+  ---
+  duration_ms: 0.169084
+  type: 'test'
+  ...
+# Subtest: ensureToday：只重置今日，不碰累计
+ok 9 - ensureToday：只重置今日，不碰累计
+  ---
+  duration_ms: 0.139459
+  type: 'test'
+  ...
+# Subtest: addSqueeze：今日 / 累计 / 每只次数一起加，默认 +1
+ok 10 - addSqueeze：今日 / 累计 / 每只次数一起加，默认 +1
+  ---
+  duration_ms: 0.115417
+  type: 'test'
+  ...
+# Subtest: 深捏：同一次按压两次调用合计 +2；跨过 30 只庆祝一次
+ok 11 - 深捏：同一次按压两次调用合计 +2；跨过 30 只庆祝一次
+  ---
+  duration_ms: 0.077166
+  type: 'test'
+  ...
+# Subtest: addSqueeze：一次 amount:2 也可以从 29 直接跨过 30
+ok 12 - addSqueeze：一次 amount:2 也可以从 29 直接跨过 30
+  ---
+  duration_ms: 0.059709
+  type: 'test'
+  ...
+# Subtest: addSqueeze：跨日自动清零今日但累计继续
+ok 13 - addSqueeze：跨日自动清零今日但累计继续
+  ---
+  duration_ms: 0.288292
+  type: 'test'
+  ...
+# Subtest: goalState：0 / 中途 / 满格 / 超出都安全
+ok 14 - goalState：0 / 中途 / 满格 / 超出都安全
+  ---
+  duration_ms: 0.3895
+  type: 'test'
+  ...
+# Subtest: favoriteId：次数最多的一只；并列按展示顺序；全零为 null
+ok 15 - favoriteId：次数最多的一只；并列按展示顺序；全零为 null
+  ---
+  duration_ms: 0.150084
+  type: 'test'
+  ...
+# Subtest: buildShareText：有数字时含今日次数、当前角色与链接；0 次也能分享
+ok 16 - buildShareText：有数字时含今日次数、当前角色与链接；0 次也能分享
+  ---
+  duration_ms: 0.180416
+  type: 'test'
+  ...
+# Subtest: 按住：弹簧升到目标附近，形变是横向变宽、纵向变矮
+ok 17 - 按住：弹簧升到目标附近，形变是横向变宽、纵向变矮
+  ---
+  duration_ms: 2.386125
+  type: 'test'
+  ...
+# Subtest: 松手：回弹、过冲后约 1 秒内回到静止，不会出现 NaN 或负值
+ok 18 - 松手：回弹、过冲后约 1 秒内回到静止，不会出现 NaN 或负值
+  ---
+  duration_ms: 0.330333
+  type: 'test'
+  ...
+# Subtest: 两指加力：target 1.08 能把捏捏压得更宽更扁，但有上限
+ok 19 - 两指加力：target 1.08 能把捏捏压得更宽更扁，但有上限
+  ---
+  duration_ms: 0.124
+  type: 'test'
+  ...
+# Subtest: 尊重减少动态效果：高阻尼不过冲、没有位移与旋转，幅度更小
+ok 20 - 尊重减少动态效果：高阻尼不过冲、没有位移与旋转，幅度更小
+  ---
+  duration_ms: 0.188667
+  type: 'test'
+  ...
+# Subtest: 拖动：drabToOffset 有上限且对称；squishPose 有位移/旋转
+ok 21 - 拖动：drabToOffset 有上限且对称；squishPose 有位移/旋转
+  ---
+  duration_ms: 0.2145
+  type: 'test'
+  ...
+# Subtest: stepSquish 对异常 dt / target 做钳制
+ok 22 - stepSquish 对异常 dt / target 做钳制
+  ---
+  duration_ms: 0.060583
+  type: 'test'
+  ...
+# Subtest: 没有存档时返回干净默认档案，并记住默认角色
+ok 23 - 没有存档时返回干净默认档案，并记住默认角色
+  ---
+  duration_ms: 1.896208
+  type: 'test'
+  ...
+# Subtest: 写入后能原样读回；刷新不丢今日计数、累计、偏好
+ok 24 - 写入后能原样读回；刷新不丢今日计数、累计、偏好
+  ---
+  duration_ms: 2.624417
+  type: 'test'
+  ...
+# Subtest: 存档损坏 / 结构不对时退回默认，不抛错
+ok 25 - 存档损坏 / 结构不对时退回默认，不抛错
+  ---
+  duration_ms: 0.20175
+  type: 'test'
+  ...
+# Subtest: 换一天读取：今日归零，累计保留
+ok 26 - 换一天读取：今日归零，累计保留
+  ---
+  duration_ms: 0.155375
+  type: 'test'
+  ...
+# Subtest: 存储不可用时能读、能玩，但写入返回 false 而不抛错
+ok 27 - 存储不可用时能读、能玩，但写入返回 false 而不抛错
+  ---
+  duration_ms: 0.241583
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 132.017625

@@ -1,0 +1,21 @@
+{
+  "name": "捏捏乐 · 软乎乎解压屋",
+  "short_name": "捏捏乐",
+  "description": "打开就能捏的线上捏捏乐：五只 Q 弹捏捏，按住、拖一拖，把烦恼捏软。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFF7EC",
+  "theme_color": "#FFF7EC",
+  "icons": [
+    {
+      "src": "./public/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
