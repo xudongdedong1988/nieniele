@@ -1,10 +1,17 @@
 # 捏捏乐 · 软乎乎解压屋｜交付记录
 
-记录日期：2026-12-17　｜　新项目目录：`/Users/xudongchen/Desktop/GitHub项目-捏捏乐`
+记录日期：2026-12-17（v1.0 首发记录）｜ 2026-12-17 补记 v1.1「脆皮捏捏」　｜　项目目录：`/Users/xudongchen/Desktop/GitHub项目-捏捏乐`
+
+> **阅读顺序：** 第 0–5 节是 **v1.0** 的完整交付历史，原样保留；第 6–11 节是 **v1.1**（双模式 + 第六只角色「糖壳桃桃」）的交付记录与证据。
 
 ## 一句话状态
 
-**已完成并公开。** 在线玩：[https://nieniele.xudongdedong.workers.dev/](https://nieniele.xudongdedong.workers.dev/)；源码：[https://github.com/xudongdedong1988/nieniele](https://github.com/xudongdedong1988/nieniele)。上一个项目「小满 · 数字华容道」原样保留并已归档，新旧两个项目各自有独立目录、Git 仓库、线上地址与本地存储键，彼此不混用。
+- **v1.0 已完成并公开。** 在线玩：[https://nieniele.xudongdedong.workers.dev/](https://nieniele.xudongdedong.workers.dev/)；源码：[https://github.com/xudongdedong1988/nieniele](https://github.com/xudongdedong1988/nieniele)。上一个项目「小满 · 数字华容道」原样保留并已归档，新旧两个项目各自有独立目录、Git 仓库、线上地址与本地存储键，彼此不混用。
+- **v1.1「脆皮捏捏」已在本机实现并通过验收**：两种模式、第六只角色「糖壳桃桃」、独立脆响统计、旧存档自动兼容。**但截至本记录，v1.1 的代码仍只在本地工作区（未提交、未部署）**：线上地址与 `docs/evidence/deployment.json`、`docs/evidence/anonymous.json` 仍是 v1.0 的版本，需要在部署阶段重新生成。v1.1 的本地证据已经全部刷新（见第 9 节）。
+
+---
+
+# 第一部分 · v1.0 交付历史（原样保留）
 
 ## 0. 先回答：旧项目要不要归档
 
@@ -23,6 +30,8 @@
 | 线上 | https://xiaoman-slide.xudongdedong.workers.dev | https://nieniele.xudongdedong.workers.dev |
 | localStorage | `xiaoman-slide.v1` | `nieniele.profile.v1` |
 | 本地归档 | `~/Desktop/GitHub项目-归档/` | 无需（本仓库自身即交付） |
+
+> **时点说明（补记于 v1.1）：** 上面第 0 节记的是 v1.0 交付当时的快照。此后旧项目的状态已变：工作目录更名为 `~/Desktop/GitHub项目-华容道`，GitHub 仓库已解除只读归档、恢复公开正常运营（`gh` 实测 `isArchived=false`、`visibility=PUBLIC`、Issues 开启），旧线上站仍 HTTP 200、`~/Desktop/GitHub项目-归档/` 的 v1.0.0 快照仍在。核对结果见第 9 节验收表第 12 条。
 
 ## 1. 从一句话到一个「能捏的」东西
 
@@ -110,7 +119,7 @@
 - **旧项目归档**：GitHub `xiaoman-slide` 已 Archived 只读；Release <https://github.com/xudongdedong1988/xiaoman-slide/releases/tag/v1.0.0> 指向 `213857e`；旧线上站不变（200，字节与快照一致）。本地归档在 `~/Desktop/GitHub项目-归档/`（README 已补记归档后状态，`SHA256SUMS.txt` 仍 47 项全通过）。
 - **复现**：Node ≥ 22、本机 Chrome、已登录的 `wrangler` 与 `gh`。步骤见 README 的「本地运行、测试与上线」。无任何凭据被写入仓库或本记录。
 
-## 5. 边界与还没做的事
+## 5. 边界与还没做的事（v1.0 当时的状态）
 
 - 这是 **H5 模拟的捏捏手感**，不是触觉反馈设备：没有真实物理回弹与压力感应；视觉弹簧、声音、粒子是它的替代。未加振动（iOS Safari 不支持，且易产生「手机在响」的误解）。
 - 音效已验证「何时创建 AudioContext、静音时是否创建振荡器」，**没有用耳朵做主观音量/音色评估，也没有跨设备试听**；不同设备音量与音频输出会不同。
@@ -118,3 +127,145 @@
 - 没有账号、云同步、排行榜、埋点与统计，所以无法也不宣称有多少访客、完成率或留存。localStorage 按同源按浏览器隔离；清除站点数据会丢记录。
 - 旧项目的 GitHub 仓库是只读归档，不再接收功能更新或 Issue；旧线上站仍在线。若未来要修旧项目，需要先解除归档（可逆）。
 - 「今日最爱」并列时按五只的固定顺序取第一；跨日以访客设备本地时区零点为界。仅此规则已在帮助与测试中写明。
+
+---
+
+# 第二部分 · v1.1「脆皮捏捏」交付记录
+
+> 对应设计：[DESIGN-v1.1.md](DESIGN-v1.1.md)　调研：[RESEARCH-crispy.md](RESEARCH-crispy.md)　美术约定：[ART-CONTRACT-crispy.md](ART-CONTRACT-crispy.md)
+>
+> 本部分的数值全部以 `src/crispy-rules.js` 与 `src/core.js` 的实际代码为准；凡是代码里读不出来的（例如 v1.1 的线上部署结果），一律写明「未从代码确认」；跨仓库与线上状态另用只读命令（`gh`、`curl`）核对，并在表里注明。
+
+## 6. v1.1 做了什么
+
+| 能力 | 代码落点 | 用户看到的行为 |
+| --- | --- | --- |
+| 双模式入口 | `index.html` 的 `#mode-soft` / `#mode-crispy`（`role="group"` 分段开关），`src/app.js` 的 `setMode()` | 舞台上方二选一：**捏捏乐** / **脆皮捏捏 NEW**；`aria-pressed` 标当前模式，切换后记住（`profile.mode`），刷新仍是上次那一个。 |
+| 模式各自成套 | `src/app.js` 的 `MODE_COPY` / `applyModeCopy()` / `renderStats()` | 切到脆皮：眉题、标题（`咔嚓一下，` / `烦恼碎掉。`）、导语、贴纸（`CRUNCH!`）、主题色、角色栏、统计面板、分享文案一起换成脆皮版本；切回软模式原样恢复。切换本身**不增加任何计数**。 |
+| 第六只角色「糖壳桃桃」 | `src/crispy.js`（`CRISPY_SQUISHIES`，id `sugar-peach`） | 焦糖金糖壳 + 糖晶 + 烤色，硬糖壳里裹着熟悉的软芯「桃气包」（`coreId: 'peach'`）。全手写内联 SVG，无外部素材。 |
+| 脆壳生命周期 | `src/crispy-rules.js` + `src/app.js`（`beginPress()` / `frame()` / `shatterCrisp()` / `recoatCrisp()`） | 完整糖壳 → 1/2/3 级裂纹（从指下长出、不消失）→ 压力满 100「咔嚓」碎开、换回桃气包软芯、飞出壳片 → 软芯还能揉 → 点「再来一只 · 重新裹壳」重新开始。 |
+| 独立脆响统计 | `src/core.js`（`addCrispBreak()`、`ensureToday()`）、`src/app.js`（`renderStats()`） | 脆皮模式面板是「今日脆响 N 只 / 糖壳口味 / 累计脆响」，进度条隐藏；软模式的「今日软乎乎 30 下」完全不受影响。 |
+| 脆皮音效 | `src/sound.js`（`crispTick()` / `crispShatter()` / `crispWrap()`） | 按下与每升一级裂纹的一小口「咔」（越裂越亮）、碎裂时几粒高低不一的脆裂 + 一记低频闷响、重新裹壳时一层轻扫沙沙声。仍然零音频文件。 |
+| 存档兼容 | `src/core.js`（`defaultProfile()` / `normalizeProfile()`）、`src/storage.js` | 存储键不变（`nieniele.profile.v1`），旧存档自动补齐 `mode` 与 `crispy`，软模式数据一个不动。 |
+
+**角色总数：软 5 只（桃气包、糯糯团子、脆脆吐司、嘟嘟布丁、噗噗章鱼）+ 脆皮 1 只（糖壳桃桃）= 6 只。** 脆皮模式只有糖壳桃桃一种口味——「糖壳口味」统计目前恒为「焦糖糖壳」。
+
+**这次真正改动的文件**（相对 v1.0）：`src/app.js`、`src/core.js`、`src/sound.js`、`src/storage.js`、`styles.css`、`index.html`、新增 `src/crispy.js` 与 `src/crispy-rules.js`、`tests/core.test.js`、`tests/browser.mjs`、新增 `tests/crispy.test.js`、`scripts/check.mjs`、`scripts/build.mjs`、`docs/og-card.html` 与 `public/og.png`（OG 封面重画）、`package.json`（版本 1.0.0 → 1.1.0）；新增文档 [DESIGN-v1.1.md](DESIGN-v1.1.md)、[RESEARCH-crispy.md](RESEARCH-crispy.md)、[ART-CONTRACT-crispy.md](ART-CONTRACT-crispy.md)。`docs/screenshots/` 下的截图由浏览器验收脚本重新生成（含新增的脆皮系列截图）。
+
+## 7. 脆壳机制的真实数值
+
+数值全部来自 `src/crispy-rules.js`（纯函数，无 DOM、无时间依赖）：
+
+| 常量 | 值 | 含义 |
+| --- | --- | --- |
+| `CRISP_BREAK_AT` | `100` | 压力满 100 即碎裂 |
+| `CRISP_TAP` | `20` | 每次按下立即加 20 压力 |
+| `CRISP_HOLD_RATE` | `62` / 秒 | 按住时持续加压 |
+| `CRISP_TWO_FINGER` | `1.8` | 双指按住时的加压倍率 |
+| `CRISP_LEVELS` | `[25, 50, 75]` | 一 / 二 / 三级裂纹阈值 |
+| `CRISP_MAX_LEVEL` | `3` | 裂纹层数上限 |
+
+- **按住**：`20 + 62 × t = 100` → `t = 80 / 62 ≈ 1.29` 秒捏碎。键盘按住空格 / 回车同理（浏览器实测约 1.3 秒碎开）。加压按**真实经过时间**累加（每帧 dt 上限 0.25 秒），所以低帧率设备也不会「敲不碎」——单测用 20fps / 15fps 两种节奏验证过破壳时间仍在 1.3 秒左右。
+- **连点**：每次按下 `+20`。纯 `+20` 口径下 **第 5 下**正好到 100；真实浏览器实测也是**第 5 下咔嚓**——因为按下到抬起之间的按住帧还会额外补一点压力，手工快敲时 4–5 下都可能敲碎。
+- **双指**：按住时加压速度 `×1.8`（只影响同一个手势；`crispFramePressure(dt, pointers)` 里 `pointers >= 2` 才乘）。**双指 ×1.8 由单元测试覆盖，浏览器验收组只测了软模式的双指，脆皮双指没有单独的浏览器断言。**
+- **裂纹**：压力跨过 25 / 50 / 75 时各生成一层 SVG 裂纹（主枝分别是 4 / 6 / 8 条，带分支与明暗双描边），已生成的裂纹不会消失；`pressure >= 100` 当帧立刻碎。碎裂后糖壳整只换掉，裂纹随之清零。
+- **计数**：**只在真正碎开的那一下计 1 只**——`crispy.daily.count += 1`、`crispy.total += 1`、`crispy.byCharacter['sugar-peach'] += 1`。按下、按住、出现裂纹本身都不加脆响；软模式的今日 / 累计 / 角色次数也一点不动。
+- **碎后**：换成桃气包软芯（`coreId`），软芯能继续按压、有弹簧形变与桃气包的台词，但**既不加脆响，也不计软模式的次数**；此时 `stage` 的 `aria-label` 改成「糖壳已碎，可以按住揉桃气包软芯；点「再来一只」重新裹壳」。
+- **重新裹壳**：压力、裂纹、碎裂态、壳渣清零，换回完整糖壳，脆响计数不变（`resetCrispState()` + 重新渲染 SVG）。
+- **刷新页面**：给一只**完好的新脆皮**——脆壳状态（压力 / 裂纹 / 壳渣 / 碎裂态）**不写入存储**，持久化的只有计数、模式与偏好。
+- **跨日**：`crispy.daily` 跟随 `ensureToday()` 归零，`crispy.total` 保留。
+- **减少动态效果**：不震屏、不生成粒子，壳片静态显示，裂纹直接出现；按键、计数、读屏文案仍工作。
+
+## 8. 数据模型与向后兼容
+
+存储键**不变**：`nieniele.profile.v1`（`src/core.js` 的 `STORAGE_KEY`）。`defaultProfile()` / `normalizeProfile()` 增加两个字段，旧存档由 `normalizeProfile()` 自动补齐默认值：
+
+```json
+{
+  "version": 1,
+  "daily": { "date": "2026-12-17", "count": 0 },
+  "total": 0,
+  "byCharacter": {},
+  "sound": true,
+  "character": "peach",
+  "mode": "soft",
+  "crispy": {
+    "daily": { "date": "2026-12-17", "count": 0 },
+    "total": 0,
+    "byCharacter": {}
+  }
+}
+```
+
+- `mode` 只能是 `soft` / `crispy`；其它值（含缺失、`null`、任意字符串）一律回退 `soft`。
+- `crispy` 用与软模式同样的容错：坏 JSON、非对象、负数、未知脆皮角色、错误日期全部被清洗；`crispy.daily.count` 不允许大于 `crispy.total`。
+- 旧存档（没有 `mode` / `crispy`）**不需要迁移脚本**：`normalizeProfile()` 直接给出 `mode: 'soft'` + 全 0 的 `crispy`，软模式的今日 / 累计 / 分角色次数 / 最爱 / 上次选择 / 音效偏好一个不动。
+- `ensureToday()` 同时处理 `daily` 与 `crispy.daily`：跨日只清各自的「今日」，累计永远保留。
+- 分享文案按模式分支（`buildShareText()`）：软模式延续原句；脆皮模式在「今天捏碎了几只」与「0 只也能分享」两套话术之间切换，都带链接。
+- 单测覆盖（`tests/core.test.js` 里 21 条，其中 9 条是 v1.1 专属）：v1.1 迁移 2 条、脆皮跨日 3 条、脆皮计数 1 条、脆皮分享 1 条、日期非法与结构损坏兜底 2 条（见 [unit-tests.tap](evidence/unit-tests.tap)）。
+
+## 9. 怎么验的（v1.1 真实命令输出）
+
+环境：本机 macOS + Node **v22.17.1**（`package.json` 要求 `node >= 22`）+ Chrome **159.0.8154.108**（无头，CDP 直连）。三个证据文件都是本机命令的真实输出，未经手写。
+
+| 检查 | 命令 | 本次真实结果 | 证据 |
+| --- | --- | --- | --- |
+| 单元测试 | `npm test` | **47 / 47 通过**（0 失败 / 0 跳过）。按文件分：核心规则与存档 21 条（含 v1.1 迁移 / 脆皮计数 / 脆皮跨日 / 脆皮分享 / 非法日期兜底 9 条）、脆壳规则与糖壳桃桃 11 条（含 NaN 防护与低帧率破壳）、五只软角色 4 条、物理 6 条、存储 5 条。 | [unit-tests.tap](evidence/unit-tests.tap) |
+| 静态检查 | `npm run check` | **通过**：「语法、相对引用、页面元素、角色契约、无外部运行依赖、核心规则与物理、响应式样式」。 | [check.txt](evidence/check.txt) |
+| 真实 Chrome 验收 | `SITE_ROOT=dist npm run test:browser` | **30 组通过，0 个脚本/控制台错误**（本次直接测构建产物 `dist/`）。视口 1280×960 / 768×1024 / 390×844 / 320×568；截图与 `browser-proof.json` 由脚本重新生成。 | [browser-run.txt](evidence/browser-run.txt) · [browser-proof.json](screenshots/browser-proof.json) |
+
+30 组 = v1.0 的 21 组全部回归通过 + 脆皮模式新增 9 组（模式切换、脆壳连点、碎后软芯与再来一只、按住与键盘、刷新保持、切回捏捏乐、390 脆皮手机视图、320 脆皮窄屏、减少动态效果 · 脆皮）。每一组的完整逐行输出见 [browser-run.txt](evidence/browser-run.txt)。
+
+v1.1 的截图：`desktop-crispy-home` / `crack1` / `crack3` / `broken` / `core` / `hold` / `hold-broken` / `recoat` / `reload` / `keyboard`、`mobile-390-crispy`、`desktop-reduced-crispy`（均在 `docs/screenshots/`）。
+
+本次浏览器验收直接跑在**构建产物**上：先 `npm run build` 生成 `dist/`（`index.html` + 13 个资源，含 `src/crispy.js` 与 `src/crispy-rules.js`），再 `SITE_ROOT=dist npm run test:browser`；`docs/screenshots/browser-proof.json` 里记录的 `siteRoot` 即 `dist`、`checks` 30 条、`errors` 0 条。
+
+### 验收逐条对照（`docs/DESIGN-v1.1.md` 的 12 条）
+
+| # | 验收点 | 支撑证据 | 结论 |
+| --- | --- | --- | --- |
+| 1 | 初始默认软模式，五只角色与旧行为不变；`捏捏乐` `aria-pressed=true` | browser-run「桌面首页 1280×960」（初始 0 下、5 只角色）；browser-run「脆皮捏捏模式切换」（断言 `modeSoftPressed=false` / `modeCrispyPressed=true`）；unit-tests「默认档案：软 / 脆皮双模式各自归零、默认软模式与桃气包」 | ✅ 通过 |
+| 2 | 切到脆皮：标题 / 导语 / 主题色 / 舞台标签 / 统计面板 / 角色栏 / 分享文案全切；切换不加计数 | browser-run「脆皮捏捏模式切换」（`今日脆响` 0、`进度条隐藏`、`squadCount=1`、`--accent-deep=#8a4a12`、软计数前后相等、`stored.mode=crispy`） | ✅ 通过 |
+| 3 | 按住：压力过 25 / 50 / 75 依次出现 1 / 2 / 3 级裂纹；约 1.3 秒内裂开；今日脆响 0→1；咔嚓 + 软芯桃气包 + 壳渣 + 「再来一只」 | browser-run「脆皮捏捏的脆壳」（连点逐级 0→1→2→3 级裂纹，第 5 下咔嚓，换软芯、飞出碎片、+1 只、软计数不动）；browser-run「脆皮按住与键盘」（按住约 1.3 秒碎成第 2 只）；unit-tests「按住不放：约 1.29 秒碎（20 + 62/s）；跨等级返回新增等级」「低帧率下按住仍按真实时间碎（20fps / 15fps 不应显著变慢）」 | ✅ 通过 |
+| 4 | 碎后继续按软芯：有弹簧形变，但脆响不再增加；软模式计数不变 | browser-run「碎后软芯与再来一只」（软芯 `sq > 0.12`、形变 `a > 1.03 && d < 0.98`、计数仍为 1） | ✅ 通过 |
+| 5 | 点「再来一只」：完整糖壳回来，裂纹 / 壳渣 / 碎裂态清除，计数不变，再按又能碎 | browser-run「碎后软芯与再来一只」（重裹后 `core=false`、裂纹 0、壳渣 0、计数仍 1）+ 后续「脆皮按住与键盘」（重裹后按住碎成第 2 只） | ✅ 通过 |
+| 6 | 连点 4–5 下能碎；每次 +20 由单测覆盖；双指加快；键盘空格 / 回车按住也能碎 | unit-tests「一次按下 +20；连续 5 下敲碎（前 4 下不碎），经过三级裂纹」「双指加压更快；crispFramePressure 对异常 dt 钳制」；browser-run「脆皮捏捏的脆壳」「脆皮按住与键盘」（空格按住碎成第 3 只） | ✅ 通过（**双指 ×1.8 只有单测覆盖，浏览器没有脆皮双指断言**） |
+| 7 | 刷新后：模式仍是脆皮、今日脆响与累计仍在、糖壳是完好的新一只；切回软模式五只与软计数保留 | browser-run「脆皮刷新保持」（刷新记住脆皮模式与 3 只脆响、糖壳回新的一只、软计数与上次软角色保留）+「切回捏捏乐」（五只、主题、统计、上次角色原样回来，软 / 脆互不混） | ✅ 通过 |
+| 8 | 跨日：脆皮今日归零、累计保留；软计数同样规则 | unit-tests「脆皮每日跨日：crispy.daily 归零、crispy.total 保留，软模式不受影响」「ensureToday 同时清零两种模式的今日，不碰累计」「addCrispBreak 跨日自动把脆皮今日清零，累计继续」 | ✅ 规则由单测覆盖（**浏览器的跨日组只验证软模式，没有脆皮跨日的浏览器断言**） |
+| 9 | 减少动态效果：脆皮仍可捏碎、计数正确，但无粒子 / 动画震动；有替代文本 | browser-run「prefers-reduced-motion · 脆皮」（糖壳仍能按到咔嚓、脆响 +1、无粒子、无震屏、壳片静态、0 脚本错误） | ✅ 通过 |
+| 10 | 既有软模式 21 组回归全过；无横向溢出（1280×960 / 768×1024 / 390×844 / 320×568）；0 个脚本错误 | browser-run.txt 全量 30 组含原 21 组；unit-tests.tap 47 条全过；check.txt 通过 | ✅ 通过 |
+| 11 | 线上：resize 后仍是同一个 Worker 地址，dist 文件哈希一致，匿名访客可切到脆皮捏碎一只并刷新保留 | **未完成**：本机实测线上 `https://nieniele.xudongdedong.workers.dev/` 返回 HTTP 200 / 11,999 字节，首页**不含「脆皮」**——线上仍是 v1.0。`docs/evidence/deployment.json` 与 `docs/evidence/anonymous.json` 目前是 v1.0 的文件，本次未改动；v1.1 需要在部署阶段重新生成（`npm run test:deployment` / `npm run test:anonymous`） | ⏳ 待部署阶段 |
+| 12 | 华容道仓库 `isArchived=false`、Issues / PR 可用；旧目录改名后本地 git / worktree / 旧线上站正常，两项目不同目录、都公开 | 本机只读核对：`gh repo view xudongdedong1988/xiaoman-slide` → `isArchived=false`、`visibility=PUBLIC`、`hasIssuesEnabled=true`；旧线上站 HTTP 200 / 10,147 字节（与 v1.0 记录一致）；旧仓库本地 HEAD `2c6d5ec`、tag `v1.0.0` 在位，工作目录已更名为 `~/Desktop/GitHub项目-华容道`，归档快照仍在 `~/Desktop/GitHub项目-归档/`；本仓库远端为 `https://github.com/xudongdedong1988/nieniele.git`，两个目录、仓库、线上地址、存储键互不混用 | ✅ 已核对 |
+
+## 10. 已知边界与明确不做的事（v1.1）
+
+- **脆壳状态不持久化**：压力、裂纹、壳渣、碎裂态都不写进 localStorage，刷新页面必得一只完好的新脆皮。这是有意为之（脆皮是「一次性」的），但也意味着**断点续敲不存在**。
+- **脆皮只有一种口味**：只有糖壳桃桃一只脆皮角色，「糖壳口味」统计恒为「焦糖糖壳」；没有第二种壳、没有壳的厚度 / 硬度差异。
+- **脆皮不参与软模式的 30 下目标**：碎裂与揉软芯都不计入软模式的今日 / 累计 / 分角色次数；反过来软模式也完全不影响脆响。
+- **浏览器组没有覆盖的两件事**：脆皮双指的浏览器断言、脆皮模式的跨日浏览器断言（这两项目前只有单元测试覆盖）。真实浏览器里是否完全等价，本记录不替它打包票。
+- **音效仍只做了程序性验证**：已验证「何时创建 AudioContext、静音时是否创建振荡器」，**没有用耳朵做主观音量 / 音色评估，也没有跨设备试听**；脆皮的三种音效（按下的「咔」、碎裂的脆裂 + 低频闷响、裹壳的沙沙）同样如此。
+- **仍不是触觉反馈设备**：没有真实物理回弹与压力感应；视觉弹簧、合成音、粒子是它的替代。未加振动。
+- **没有实体机与跨浏览器验证**：手机 / 平板验收是 Chrome 设备模拟 + CDP 真实触摸事件，**没有在实体 iPhone / Android 上测试**；Safari、Firefox 未做真机验证。
+- **没有账号、云同步、排行榜、埋点与统计**，因此无法宣称访客数、完成率或留存；清除站点数据会丢记录。
+- **v1.1 尚未提交与部署**：本记录对应的代码仍在本地工作区；线上 `nieniele.xudongdedong.workers.dev` 目前提供的是 v1.0。部署与线上证据（`docs/evidence/deployment.json`、`docs/evidence/anonymous.json`）由部署阶段补齐。
+- **明确不做**（与设计一致）：3D / WebGL、爆浆液体、食材浪费与「吃掉」、一次性付费、外部项目美术 / 声音 / 代码的复制、治疗焦虑之类的医疗宣称、任何统计脚本；也不做提示音轰炸与强制分享。
+
+## 11. v1.1 过程中真正修掉的缺陷
+
+- **构建产物漏模块（部署阻断级）**：v1.1 早期版本的构建清单漏了 `src/crispy.js` 与 `src/crispy-rules.js`——页面 import 这两个模块，构建本身不报错，但**直接部署上线会白屏**（问题只在浏览器里出现）。已修：两个模块进入 `scripts/build.mjs` 的运行时资源清单；构建末尾新增**「dist 内模块 import 完整性」断言**——`dist/` 里任何一个 JS 模块的相对 import 找不到对应文件就直接构建失败，防止回归。本次验收就是跑在构建产物上（`SITE_ROOT=dist npm run test:browser`，30 组全过），等于把要发布的那份产物又验了一遍。
+- **低帧率下糖壳「敲不碎」**：脆壳加压原本按被物理步长钳到 0.04 秒的 dt 累加，20fps 设备要 1.65 秒、15fps 要 2.2 秒才碎，和「按住约 1.29 秒」对不上。现改为按**真实经过时间**加压（每帧 dt 上限 0.25 秒），4fps 以上都是约 1.29 秒碎；新增两条单测（异常数值不产生 NaN 压力、低帧率下的破壳时间）。
+- **裂纹原点算偏**：糖壳裂纹原本按 `getBoundingClientRect()` 换算成 SVG 坐标，而这个矩形带着按压时的 scale / rotate 变换，裂纹会随形变偏离指下。改用未变换的 `offsetWidth / offsetHeight` 与元素布局位置换算，裂纹真正长在按压点。
+- **裂纹时响了两声**：原先「按下的小咔」与「跨级时的脆响」会连着响两次；现在跨级只响一下，没跨级才响按下的那一声。
+
+## 12. v1.1 复现步骤
+
+```sh
+cd /Users/xudongchen/Desktop/GitHub项目-捏捏乐
+npm test                 # 47 个单元测试（TAP）
+npm run check            # 静态检查
+npm run build            # 先构建（构建里有 dist 模块完整性断言）
+SITE_ROOT=dist npm run test:browser   # 真实 Chrome：30 组检查 + 截图（会重写 docs/screenshots/ 与 browser-proof.json）
+npm run deploy           # build → wrangler deploy → 等线上首页与 dist 一致
+```
+
+需要 Node ≥ 22、本机 Chrome、已登录的 `wrangler` 与 `gh`。无第三方运行依赖，无需 `npm install`。

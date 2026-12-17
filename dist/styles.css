@@ -26,6 +26,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { background: var(--cream); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -204,6 +205,37 @@ button, input, textarea { font-family: inherit; }
 
 /* ---------- 中间：捏捏舞台 ---------- */
 .playground { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.mode-switch {
+  position: relative; z-index: 10; display: inline-flex; align-items: center; gap: 2px;
+  margin: 0 0 2px; padding: 4px; border-radius: 999px;
+  background: rgba(255, 253, 248, 0.82); border: 1px solid var(--line);
+  box-shadow: 0 12px 24px -18px rgba(62, 45, 39, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.mode-btn {
+  appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 15px 8px 12px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--ink-soft); font-family: var(--font-display); font-weight: 800; font-size: 13px;
+  line-height: 1.2; letter-spacing: 0.02em; white-space: nowrap;
+  transition: background 0.22s ease, color 0.22s ease, transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+}
+.mode-btn:hover { color: var(--ink); }
+.mode-btn:active { transform: scale(0.97); }
+.mode-btn[aria-pressed="true"] { background: var(--ink); color: #FFF7EC; box-shadow: 0 4px 10px -4px rgba(62, 45, 39, 0.4); }
+.mode-dot {
+  flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; display: inline-grid; place-items: center;
+  background: var(--accent); box-shadow: 0 0 0 3px var(--soft); font-size: 8px; line-height: 1;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+}
+.mode-dot--crispy { background: var(--butter); color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 215, 110, 0.25); }
+.mode-btn[aria-pressed="true"] .mode-dot--soft { background: var(--butter); box-shadow: none; }
+.mode-btn[aria-pressed="true"] .mode-dot--crispy { background: #FFF7EC; color: var(--ink); box-shadow: none; }
+.mode-badge {
+  font-family: var(--font-sans); font-size: 8px; font-weight: 900; letter-spacing: 0.08em; line-height: 1;
+  padding: 3px 5px; border-radius: 999px; background: var(--accent); color: var(--ink);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+.mode-btn[aria-pressed="true"] .mode-badge { background: var(--butter); color: var(--ink); }
 .stage-shell { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
 .sticker {
   position: absolute; z-index: 6; display: inline-flex; align-items: center; justify-content: center;
@@ -291,6 +323,31 @@ button, input, textarea { font-family: inherit; }
 }
 .hint-hand { display: inline-block; font-size: 15px; animation: hint-nudge 2.8s ease-in-out infinite; }
 .hint.is-deep { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+
+.recoat-btn {
+  position: relative; z-index: 8; margin-top: -18px;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 17px 10px 14px; border-radius: 999px;
+  background: var(--ink); color: #FFF7EC; border: 1.5px solid var(--ink);
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 700; line-height: 1.3; cursor: pointer;
+  box-shadow: 0 15px 24px -16px rgba(62, 45, 39, 0.55), 3px 3px 0 var(--accent);
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s ease, background 0.2s ease;
+}
+.recoat-btn:hover { transform: translateY(-2px); box-shadow: 0 18px 26px -16px rgba(62, 45, 39, 0.55), 3px 5px 0 var(--accent); }
+.recoat-btn:active { transform: translateY(1px); box-shadow: 0 12px 20px -16px rgba(62, 45, 39, 0.5), 2px 2px 0 var(--accent); }
+.recoat-btn > span[aria-hidden] { display: inline-block; font-size: 16px; line-height: 1; color: var(--butter); animation: recoat-spin 3.6s linear infinite; }
+
+/* 脆皮裂开时：页面用 SVG 叠在完整糖壳上的裂纹，以及飞出的糖壳碎片 */
+.crisp-crack { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: crack-draw 0.3s ease-out both; }
+.crisp-crack--shadow { stroke: #5C3518; stroke-width: 3.4; opacity: 0.9; }
+.crisp-crack--light { stroke: #FFF0C2; stroke-width: 1.6; opacity: 0.78; }
+.stage.is-crunching { animation: stage-crunch 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.shard-layer { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: visible; }
+.shell-shard {
+  position: absolute; display: block; pointer-events: none; opacity: 0; will-change: transform, left, top;
+  border-radius: 24% 62% 38% 58% / 52% 38% 58% 36%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 4px rgba(88, 44, 10, 0.28), 0 3px 3px -1px rgba(62, 45, 39, 0.24);
+}
 
 .stage-caption { margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 54px; text-align: center; }
 .reaction {
@@ -396,6 +453,21 @@ button, input, textarea { font-family: inherit; }
 .squad-name { font-size: 11.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
 .squad-btn[aria-checked="true"] .squad-name { color: var(--accent-deep); font-weight: 800; }
 .squad-count { font-size: 9px; line-height: 1.2; color: var(--ink-soft); opacity: 0.85; font-variant-numeric: tabular-nums; }
+.squad-tag { display: none; }
+.squad--single { display: block; }
+.squad--single .squad-btn {
+  display: grid; width: 100%; text-align: left;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  grid-template-areas: "thumb name count" "thumb tag tag";
+  align-items: center; column-gap: 11px; row-gap: 1px;
+  padding: 8px 13px 8px 9px; border-radius: 19px;
+}
+.squad--single .squad-thumb { grid-area: thumb; width: 56px; height: 56px; border-radius: 17px; }
+.squad--single .squad-thumb img { width: 62px; height: 62px; }
+.squad--single .squad-name { grid-area: name; font-size: 14px; white-space: normal; }
+.squad--single .squad-tag { display: block; grid-area: tag; font-size: 10.5px; line-height: 1.35; color: var(--ink-soft); white-space: normal; }
+.squad--single .squad-count { grid-area: count; font-size: 10.5px; white-space: nowrap; padding: 4px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.6); opacity: 1; }
+.squad--single .squad-btn[aria-checked="true"] .squad-count { color: var(--accent-deep); font-weight: 800; }
 
 .btn {
   appearance: none; cursor: pointer; border: 0;
@@ -469,6 +541,17 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
 .icon-btn:hover { background: var(--paper); transform: rotate(90deg); }
 .sheet-body { padding: 18px 26px 24px; overflow-y: auto; overscroll-behavior: contain; }
 .help-steps { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.help-modes { display: flex; flex-direction: column; gap: 6px; margin: 0 0 15px; }
+.help-mode {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 8px 11px; border-radius: 12px;
+  background: rgba(62, 45, 39, 0.045);
+  font-size: 11.5px; line-height: 1.55; color: var(--ink-soft);
+}
+.help-mode-name { flex: 0 0 auto; font-family: var(--font-display); font-weight: 900; font-size: 13px; color: var(--ink); }
+.help-mode-name i { font-style: normal; font-family: var(--font-sans); font-size: 7.5px; font-weight: 900; letter-spacing: 0.06em; padding: 2px 4px; border-radius: 999px; background: var(--butter); color: var(--ink); vertical-align: 2px; margin-left: 2px; }
+.help-mode--crispy { background: var(--soft); }
+.help-mode--crispy .help-mode-name { color: var(--accent-deep); }
 .help-steps li { display: flex; align-items: flex-start; gap: 12px; }
 .step-badge {
   flex: 0 0 34px; width: 34px; height: 34px; border-radius: 12px;
@@ -554,6 +637,22 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
   from { opacity: 0; transform: translateY(12px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes crack-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes stage-crunch {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-4px, 2px) rotate(-0.7deg); }
+  32% { transform: translate(4px, -2px) rotate(0.6deg); }
+  50% { transform: translate(-3px, 1px) rotate(-0.4deg); }
+  68% { transform: translate(2px, -1px) rotate(0.25deg); }
+  84% { transform: translate(-1px, 0) rotate(-0.1deg); }
+}
+@keyframes recoat-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
 
 /* ---------- 平板 / 手机：一列，舞台仍在上半屏 ---------- */
 @media (max-width: 1023px) {
@@ -568,6 +667,7 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
   .desktop-break { display: none; }
   .perks { justify-content: center; }
   .intro-sticker { display: none; }
+  .mode-switch { margin-bottom: 0; }
   .stage { width: min(100%, 430px); }
   .stage-caption { margin-top: 8px; }
   .dashboard { width: 100%; max-width: 560px; margin: 0 auto; }
@@ -588,6 +688,8 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
   #hero-title { margin-bottom: 9px; gap: 0.05em; font-size: clamp(2.45rem, 10.7vw, 3.1rem); line-height: 1.04; }
   .lede { max-width: 32em; margin-bottom: 0; font-size: 13px; line-height: 1.72; }
   .perks { display: none; }
+  .mode-btn { padding: 7px 12px 7px 10px; font-size: 12px; gap: 6px; }
+  .mode-badge { font-size: 7.5px; padding: 2px 5px; }
   .stage-shell { padding-top: 2px; }
   .stage { width: min(100%, 366px); }
   .sticker--soft { top: 0.5%; left: 3%; padding: 7px 9px; border-radius: 10px; font-size: 13px; box-shadow: 2px 2px 0 var(--ink); }
@@ -595,6 +697,7 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
   .doodle--spark { top: 35%; left: 2.5%; font-size: 18px; }
   .doodle--ring { top: 56%; right: 2.5%; width: 11px; height: 11px; border-width: 2.5px; }
   .hint { margin-top: -17px; padding: 8px 14px 8px 11px; font-size: 12px; }
+  .recoat-btn { margin-top: -17px; padding: 9px 14px 9px 12px; font-size: 12px; }
   .stage-caption { margin-top: 7px; min-height: 46px; gap: 1px; }
   .reaction { font-size: 15.5px; }
   .combo { min-height: 19px; font-size: 10.5px; }
@@ -613,6 +716,11 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
   .squad-thumb img { width: 50px; height: 50px; }
   .squad-name { font-size: 10.8px; }
   .squad-count { font-size: 8.5px; }
+  .squad--single .squad-thumb { width: 50px; height: 50px; border-radius: 15px; }
+  .squad--single .squad-thumb img { width: 56px; height: 56px; }
+  .squad--single .squad-name { font-size: 13px; }
+  .squad--single .squad-tag { font-size: 10px; }
+  .squad--single .squad-count { font-size: 9.5px; padding: 3px 6px; }
   .share-copy small { max-width: 210px; }
   .footer { padding-bottom: calc(16px + env(safe-area-inset-bottom)); font-size: 10px; gap: 6px 14px; }
   dialog.sheet { width: calc(100vw - 20px); border-radius: 24px; }
@@ -632,6 +740,8 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
   .chip-btn { height: 34px; padding: 0 8px; gap: 4px; font-size: 11px; }
   .chip-state { min-width: 1em; }
   .layout { padding-left: 12px; padding-right: 12px; }
+  .mode-btn { padding: 7px 10px 7px 8px; font-size: 11.5px; gap: 5px; }
+  .mode-badge { font-size: 7px; padding: 2px 4px; }
   .count-line strong { font-size: 3.05rem; }
   .share-copy small { max-width: 170px; }
 }
@@ -641,6 +751,8 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
   .eyebrow { margin-bottom: 7px; }
   #hero-title { margin-bottom: 7px; }
   .squad-count { display: none; }
+  .squad--single .squad-count { display: inline-block; }
+  .mode-btn { padding-top: 6px; padding-bottom: 6px; }
 }
 
 /* ---------- 减少动态效果：不呼吸、不飘、不转；弹簧由 JS 切换到高阻尼 ---------- */
@@ -652,4 +764,6 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
     scroll-behavior: auto !important;
   }
   .squishy:not(.is-squeezing) .squishy-art { animation: none; }
+  .crisp-crack { animation: none !important; stroke-dashoffset: 0 !important; }
+  .stage.is-crunching { animation: none !important; }
 }

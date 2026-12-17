@@ -144,5 +144,32 @@ export function createSquishSound() {
       });
       texture({ time: 0.3, gain: 0.015, from: 2800, to: 900, q: 0.5, delay: 0.05 });
     },
+
+    /** 脆皮捏捏：按下 / 每升一级裂纹时的一小口清脆「咔」。level 1–3 越高越亮。 */
+    crispTick(level = 1) {
+      const lift = Math.max(0, Math.min(3, Number(level) || 1));
+      texture({ time: 0.035 + lift * 0.008, gain: 0.028 + lift * 0.008, from: 2600 + lift * 650, to: 1100 + lift * 250, q: 0.62 });
+      tone({ freq: 900 + lift * 260, endFreq: 620 + lift * 120, time: 0.026 + lift * 0.004, gain: 0.024 + lift * 0.004, type: 'triangle' });
+    },
+
+    /** 脆皮捏捏：糖壳碎开——几粒高低不一的脆裂 + 一下闷闷的「咔嚓」底响。 */
+    crispShatter() {
+      [0, 0.036, 0.078, 0.118, 0.16].forEach((delay, i) => {
+        texture({
+          time: 0.055 + i * 0.012, gain: 0.07 - i * 0.006,
+          from: 4200 - i * 360, to: 1250 - i * 130, q: 0.72, delay,
+        });
+      });
+      texture({ time: 0.24, gain: 0.045, from: 980, to: 260, q: 0.58, delay: 0.01 });
+      tone({ freq: 185, endFreq: 62, time: 0.22, gain: 0.11, type: 'sine' });
+      tone({ freq: 1280, endFreq: 560, time: 0.085, gain: 0.035, type: 'triangle', delay: 0.012 });
+    },
+
+    /** 脆皮捏捏：重新裹壳——一层轻扫的沙沙声与柔和的两音。 */
+    crispWrap() {
+      texture({ time: 0.27, gain: 0.024, from: 620, to: 1900, q: 0.45 });
+      tone({ freq: 392, endFreq: 523.25, time: 0.2, gain: 0.052, type: 'sine' });
+      tone({ freq: 523.25, endFreq: 659.25, time: 0.25, gain: 0.04, type: 'sine', delay: 0.095 });
+    },
   };
 }

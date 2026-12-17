@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>捏捏乐 · 软乎乎解压屋</title>
-  <meta name="description" content="打开就能捏的线上捏捏乐：五只 Q 弹捏捏，按住、拖一拖，听它啵叽一声，把烦恼捏软。">
+  <meta name="description" content="打开就能捏的线上捏捏乐：五只 Q 弹软捏捏，还有新玩法脆皮捏捏——按住糖壳桃桃，咔嚓碎开，再揉软芯。">
   <meta name="theme-color" content="#FFF2E9">
   <link rel="icon" href="./public/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -72,12 +72,12 @@
 
   <main class="layout">
     <section class="intro" aria-labelledby="hero-title">
-      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>今日份的软乎乎，已就位</p>
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span id="eyebrow-text">今日份的软乎乎，已就位</span></p>
       <h1 id="hero-title">
-        <span class="headline-line">捏一下，</span>
-        <span class="headline-mark">烦恼软掉。</span>
+        <span class="headline-line" id="hero-line-one">捏一下，</span>
+        <span class="headline-mark" id="hero-line-two">烦恼软掉。</span>
       </h1>
-      <p class="lede">五只 Q 弹捏捏，按住、拖一拖，再听它<span class="nowrap">「啵叽」</span>一声。两分钟，把紧绷的神经泡进棉花糖里。</p>
+      <p class="lede" id="lede">五只 Q 弹捏捏，按住、拖一拖，再听它<span class="nowrap">「啵叽」</span>一声。两分钟，把紧绷的神经泡进棉花糖里。</p>
       <ul class="perks" aria-label="三个小承诺">
         <li>打开就捏</li>
         <li>不用登录</li>
@@ -87,8 +87,16 @@
     </section>
 
     <section class="playground" aria-label="捏捏舞台">
+      <div class="mode-switch" role="group" aria-label="玩法模式">
+        <button id="mode-soft" class="mode-btn" type="button" aria-pressed="true" title="五只软捏捏：按住、拖一拖，Q 弹回位">
+          <span class="mode-dot mode-dot--soft" aria-hidden="true"></span>捏捏乐
+        </button>
+        <button id="mode-crispy" class="mode-btn" type="button" aria-pressed="false" title="糖壳桃桃：按住敲开糖壳，咔嚓一声，再揉软芯">
+          <span class="mode-dot mode-dot--crispy" aria-hidden="true">✦</span>脆皮捏捏<span class="mode-badge" aria-hidden="true">NEW</span>
+        </button>
+      </div>
       <div class="stage-shell">
-        <span class="sticker sticker--soft" aria-hidden="true">SOFT!</span>
+        <span class="sticker sticker--soft" id="sticker-main" aria-hidden="true">SOFT!</span>
         <span class="sticker sticker--q" aria-hidden="true">Q 弹</span>
         <span class="doodle doodle--spark" aria-hidden="true">✦</span>
         <span class="doodle doodle--ring" aria-hidden="true"></span>
@@ -99,11 +107,15 @@
           <div id="squishy-shadow" class="squishy-shadow" aria-hidden="true"></div>
           <div id="squishy" class="squishy" aria-hidden="true"></div>
           <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+          <div id="shard-layer" class="shard-layer" aria-hidden="true"></div>
         </div>
 
         <p id="hint" class="hint" aria-hidden="true">
           <span class="hint-hand">☝</span><span id="hint-text">按住 · 捏一捏</span>
         </p>
+        <button id="recoat" class="recoat-btn" type="button" hidden>
+          <span aria-hidden="true">↻</span> 再来一只 · 重新裹壳
+        </button>
       </div>
 
       <div class="stage-caption">
@@ -119,7 +131,7 @@
           <span class="date-chip"><span class="date-spark" aria-hidden="true">✦</span><span id="today-date">12.17</span></span>
         </div>
         <p class="count-line">
-          <strong id="today-count">0</strong><span class="count-unit">下</span>
+          <strong id="today-count">0</strong><span class="count-unit" id="count-unit">下</span>
           <span id="today-gain" class="count-gain" aria-hidden="true">+1</span>
         </p>
         <div id="meter" class="meter" role="progressbar" aria-label="今日软乎乎进度" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
@@ -128,12 +140,12 @@
         <p id="goal-text" class="goal-text">捏第一下，启动今日份软乎乎。</p>
         <dl class="stat-grid">
           <div>
-            <dt>今日最爱</dt>
+            <dt id="stat-one-label">今日最爱</dt>
             <dd id="fav-name">等你来捏</dd>
           </div>
           <div>
-            <dt>累计捏捏</dt>
-            <dd><span id="total-count">0</span> 下</dd>
+            <dt id="stat-two-label">累计捏捏</dt>
+            <dd><span id="total-count">0</span> <span id="total-unit">下</span></dd>
           </div>
         </dl>
       </section>
@@ -141,7 +153,7 @@
       <section class="panel squad-panel" aria-labelledby="squad-title">
         <div class="panel-head">
           <h2 id="squad-title">挑一只捏捏</h2>
-          <span class="panel-meta">5 只软乎乎</span>
+          <span class="panel-meta" id="squad-meta">5 只软乎乎</span>
         </div>
         <div id="squad" class="squad" role="radiogroup" aria-labelledby="squad-title"></div>
       </section>
@@ -149,8 +161,8 @@
       <button id="share" class="btn btn--share" type="button">
         <span class="share-heart" aria-hidden="true">♡</span>
         <span class="share-copy">
-          <strong>把软乎乎分给朋友</strong>
-          <small>带上今日的数字和这只捏捏</small>
+          <strong id="share-cta">把软乎乎分给朋友</strong>
+          <small id="share-sub">带上今日的数字和这只捏捏</small>
         </span>
         <span class="share-arrow" aria-hidden="true">↗</span>
       </button>
@@ -182,6 +194,16 @@
         </form>
       </div>
       <div class="sheet-body">
+        <div class="help-modes" aria-label="两种玩法">
+          <div class="help-mode">
+            <span class="help-mode-name">捏捏乐</span>
+            <span>五只软捏捏 · 按住、拖一拖 · Q 弹回位 · 今日 30 下满格</span>
+          </div>
+          <div class="help-mode help-mode--crispy">
+            <span class="help-mode-name">脆皮捏捏 <i aria-hidden="true">NEW</i></span>
+            <span>糖壳桃桃 · 按住或连点，糖壳裂开再咔嚓碎掉 · 揉软芯 · 再来一只重裹</span>
+          </div>
+        </div>
         <ol class="help-steps">
           <li>
             <span class="step-badge" aria-hidden="true">捏</span>
@@ -209,6 +231,13 @@
             <div>
               <h3>每天 30 下，软乎乎满格</h3>
               <p>今日满格之后还可以继续捏。过了本机零点，今日计数重新开始；累计次数、今日最爱和你的选择会留下。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge" aria-hidden="true">脆</span>
+            <div>
+              <h3>想听个响？切到「脆皮捏捏」</h3>
+              <p>糖壳桃桃按住约 1.3 秒，或连点 4–5 下：裂缝从指下爬开，经过三级裂纹后「咔嚓」碎掉，露出软芯桃气包。碎后还能揉软芯；点「再来一只」重新裹壳。今日脆响单独算，不占 30 下目标，也不与软捏捏的计数混在一起。</p>
             </div>
           </li>
         </ol>

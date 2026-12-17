@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-17T10:30:24.263Z",
-  "url": "http://127.0.0.1:58702",
+  "date": "2026-12-17T13:01:07.364Z",
+  "url": "http://127.0.0.1:55607",
   "siteRoot": "dist",
   "browser": {
     "product": "Chrome/159.0.8154.108",
@@ -27,11 +27,23 @@
     "desktop-help",
     "desktop-share-fallback",
     "desktop-reduced",
+    "desktop-crispy-home",
+    "desktop-crispy-crack1",
+    "desktop-crispy-crack3",
+    "desktop-crispy-broken",
+    "desktop-crispy-core",
+    "desktop-crispy-recoat",
+    "desktop-crispy-hold",
+    "desktop-crispy-hold-broken",
+    "desktop-crispy-keyboard",
+    "desktop-crispy-reload",
+    "desktop-reduced-crispy",
     "mobile-390-home",
     "mobile-390-squeeze",
     "mobile-390-two-finger",
     "mobile-390-dashboard",
     "mobile-390-mochi",
+    "mobile-390-crispy",
     "mobile-320-home",
     "tablet-768-home"
   ],
@@ -82,7 +94,7 @@
     },
     {
       "name": "Tab / 空格 / 方向键",
-      "detail": "Tab 顺序 skip-link → brand → sound-toggle → help-open → stage → 空格式捏捏 → 下一站角色按钮 → 方向键切换；焦点环可见"
+      "detail": "Tab 顺序 skip-link → brand → sound-toggle → help-open → mode-soft → mode-crispy → stage → 空格式捏捏 → 下一站角色按钮 → 方向键切换；焦点环可见"
     },
     {
       "name": "每日 30 下满格",
@@ -101,6 +113,30 @@
       "detail": "复制文案含今日次数/当前角色/地址；剪贴板失败时打开含全文的兜底对话框，Esc 可关"
     },
     {
+      "name": "脆皮捏捏模式切换",
+      "detail": "标题/导语/主题/统计/角色栏/分享文案全部切换；软计数不变；记住模式"
+    },
+    {
+      "name": "脆皮捏捏的脆壳",
+      "detail": "连点逐级 0→1→2→3 级裂纹（0 只未碎）→ 第 5 下咔嚓：换桃气包软芯、飞出碎片、一次性 +1 只脆响；软计数不动"
+    },
+    {
+      "name": "碎后软芯与再来一只",
+      "detail": "软芯可继续捏但不再计脆响；「再来一只」清掉裂纹/碎片/碎裂态，回到完整糖壳且计数不变"
+    },
+    {
+      "name": "脆皮按住与键盘",
+      "detail": "重新裹壳后，按住约 1.3 秒碎成第 2 只；再裹壳后空格按住碎成第 3 只，键盘也可玩"
+    },
+    {
+      "name": "脆皮刷新保持",
+      "detail": "刷新记住脆皮模式与 3 只脆响；糖壳回到完好的新一只，软计数与上次软角色仍被保留"
+    },
+    {
+      "name": "切回捏捏乐",
+      "detail": "五只软捏捏、主题、统计和上次选的角色全部原样回来；软/脆的今日与累计互不混"
+    },
+    {
       "name": "390×844 触摸",
       "detail": "首屏完整看到舞台；单指 +1；双指更深且只计一次（长按深捏另算）；松手回弹"
     },
@@ -109,8 +145,16 @@
       "detail": "统计面板、五只角色、分享按钮都在屏宽内；点选糯糯团子后主题与角色切换"
     },
     {
+      "name": "390 脆皮手机视图",
+      "detail": "手机切到脆皮捏捏：标题、糖壳卡、统计与舞台都在屏宽内，未有横向溢出"
+    },
+    {
       "name": "320×568 窄屏",
       "detail": "无横向溢出；顶栏、舞台、提示完整可见；自动隐藏长导语"
+    },
+    {
+      "name": "320 脆皮窄屏",
+      "detail": "脆皮模式在 320 宽下标题、糖壳卡、统计与舞台都在屏内，无横向溢出"
     },
     {
       "name": "768×1024 平板",
@@ -119,6 +163,10 @@
     {
       "name": "prefers-reduced-motion",
       "detail": "不呼吸、无粒子、无旋转位移；保留直接按压形变与计数；页面仍可用"
+    },
+    {
+      "name": "prefers-reduced-motion · 脆皮",
+      "detail": "糖壳仍能按到咔嚓、脆响 +1；无粒子、无震屏、糖壳片为静态，无脚本错误"
     }
   ],
   "errors": [],

@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { SQUISHIES, DEFAULT_SQUISHY_ID } from '../src/squishies.js';
+import { CRISPY_SQUISHIES, CRISPY_DEFAULT_ID } from '../src/crispy.js';
+import { CRISP_BREAK_AT, CRISP_TAP, CRISP_HOLD_RATE, CRISP_LEVELS, createCrispState, addCrispPressure, crispFramePressure, resetCrispState } from '../src/crispy-rules.js';
 import {
   DAILY_GOAL, dateKey, defaultProfile, normalizeProfile, addSqueeze, ensureToday, favoriteId, goalState,
 } from '../src/core.js';
@@ -15,6 +17,7 @@ const read = (rel) => readFile(resolve(root, rel), 'utf8');
 
 const jsFiles = [
   'src/app.js', 'src/core.js', 'src/storage.js', 'src/squish-physics.js', 'src/sound.js', 'src/squishies.js',
+  'src/crispy.js', 'src/crispy-rules.js', 'scripts/make-og.mjs',
   'scripts/build.mjs', 'scripts/check.mjs', 'scripts/serve.mjs', 'scripts/deploy.mjs',
   'tests/support.mjs', 'tests/browser.mjs', 'tests/deployed.mjs', 'tests/anonymous.mjs',
 ];
@@ -88,6 +91,37 @@ for (const s of SQUISHIES) {
   }
   assert.ok(s.art.includes('viewBox="0 0 320 320"'));
 }
+assert.equal(CRISPY_SQUISHIES.length, 1);
+assert.equal(CRISPY_DEFAULT_ID, 'sugar-peach');
+{
+  const s = CRISPY_SQUISHIES[0];
+  assert.equal(s.id, 'sugar-peach');
+  assert.equal(s.name, '糖壳桃桃');
+  assert.equal(s.coreId, 'peach');
+  assert.equal(s.phrases.length, 4);
+  assert.ok(s.crust.length === 4 && s.crust.every((c) => /^#[0-9a-fA-F]{6}$/.test(c)));
+  for (const c of ['squishy-art', 'crispy-art', 'sq-face', 'sq-eye--left', 'sq-eye--right', 'sq-blush', 'sq-mouth--rest', 'sq-mouth--o']) {
+    assert.ok(s.art.includes(c), `糖壳桃桃缺少 ${c}`);
+  }
+  const idsInArt = [...s.art.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(idsInArt.every((id) => id.startsWith('sugar-peach-')));
+  assert.equal(idsInArt.length, new Set(idsInArt).size);
+  assert.equal(/sq-cracks|crispy-cracks|crack-layer/.test(s.art), false, '糖壳 SVG 不应占用动态裂纹类名');
+}
+const crispState = createCrispState();
+assert.equal(CRISP_BREAK_AT, 100);
+assert.equal(CRISP_TAP, 20);
+assert.equal(CRISP_HOLD_RATE, 62);
+assert.deepEqual(CRISP_LEVELS, [25, 50, 75]);
+assert.equal(addCrispPressure(crispState, 20).level, 0);
+assert.equal(addCrispPressure(crispState, 8).level, 1);
+assert.equal(addCrispPressure(crispState, 30).level, 2);
+assert.equal(addCrispPressure(crispState, 24).level, 3);
+assert.equal(addCrispPressure(crispState, 0).justBroke, false);
+assert.equal(addCrispPressure(crispState, 18).justBroke, true);
+assert.ok(crispFramePressure(0.04, 2) > crispFramePressure(0.04, 1));
+resetCrispState(crispState);
+assert.deepEqual(crispState, { pressure: 0, level: 0, broken: false });
 
 // 核心规则快速自检（更细的用例见 tests/*.test.js）。
 assert.deepEqual(SQUISHIES.map((s) => s.id), ['peach', 'mochi', 'toast', 'pudding', 'octopus']);

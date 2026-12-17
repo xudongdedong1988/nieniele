@@ -178,9 +178,18 @@ async function snapshot() {
       meterNow: q('meter').getAttribute('aria-valuenow'), meterText: q('meter').getAttribute('aria-valuetext'),
       meterWidth: q('meter-fill').style.width, full: q('meter').classList.contains('is-full'),
       reaction: q('reaction').textContent, hint: q('hint-text').textContent, combo: q('combo').textContent,
-      character: document.body.dataset.character, stageLabel: q('stage').getAttribute('aria-label'),
+      character: document.body.dataset.character, mode: document.body.dataset.mode, stageLabel: q('stage').getAttribute('aria-label'),
       pressing: q('stage').classList.contains('is-pressing'), squeezing: q('squishy').classList.contains('is-squeezing'),
       sq: num(q('squishy').dataset.squish || 0),
+      core: q('squishy').classList.contains('is-core'), crackLayers: document.querySelectorAll('.crisp-cracks').length,
+      recoatHidden: q('recoat').hidden, hintHidden: q('hint').hidden, shards: document.querySelectorAll('.shell-shard').length,
+      todayHeading: q('today-heading').textContent, countUnit: q('count-unit').textContent, totalUnit: q('total-unit').textContent,
+      statOneLabel: q('stat-one-label').textContent, statTwoLabel: q('stat-two-label').textContent,
+      hero: q('hero-title').innerText.replace(/\s+/g, ' '), eyebrow: q('eyebrow-text').textContent,
+      sticker: q('sticker-main').textContent, squadTitle: q('squad-title').textContent, squadMeta: q('squad-meta').textContent,
+      squadCount: document.querySelectorAll('.squad-btn').length, shareCta: q('share-cta').textContent,
+      modeSoftPressed: q('mode-soft').getAttribute('aria-pressed'), modeCrispyPressed: q('mode-crispy').getAttribute('aria-pressed'),
+      meterHidden: q('meter').hidden,
       rest: (() => {
         const el = q('squishy');
         if (el.classList.contains('is-squeezing')) return false;
@@ -226,7 +235,7 @@ async function tapStage(center, hold = 45) {
   await mouseUp(center.cx, center.cy);
 }
 
-async function waitFor(check, timeout = 2500, step = 30) {
+async function waitFor(check, timeout = 2500, step = 100) {
   const start = Date.now();
   while (Date.now() - start < timeout) {
     if (await check()) return true;
@@ -234,16 +243,43 @@ async function waitFor(check, timeout = 2500, step = 30) {
   }
   return false;
 }
+// 轮询只用轻量 evaluate：实测在无头 Chrome 里连续做整页快照（getComputedStyle / innerText / scrollWidth）
+// 可能让 rAF 在这一小段里迟迟不跑；轻量读一个数字/字串时动画照常推进。
 async function waitForCount(expected, timeout = 1800) {
-  const ok = await waitFor(async () => (await snapshot()).count === expected, timeout);
-  assert.ok(ok, `等待今日计数到 ${expected} 超时（当前 ${(await snapshot()).count}）`);
+  const read = () => evaluate(`Number(document.getElementById('today-count').textContent)`);
+  const start = Date.now();
+  let current = await read();
+  while (current !== expected && Date.now() - start < timeout) {
+    // 同样用一次无写入截屏把无头 Chrome 的 rAF 推起来，再读计数。
+    try { await call('Page.captureScreenshot', { format: 'png' }); } catch { /* noop */ }
+    await pause(220);
+    current = await read();
+  }
+  assert.equal(current, expected, `等待今日计数到 ${expected} 超时（当前 ${current}）`);
+  return true;
 }
-async function settle(timeout = 2500) {
-  const ok = await waitFor(async () => {
-    const s = await snapshot();
-    return !s.pressing && !s.squeezing && s.rest;
-  }, timeout);
-  assert.ok(ok, `松手后没有按时静止（sq=${(await snapshot()).sq}，transform=${await evaluate(`document.getElementById('squishy').style.transform`)}）`);
+
+async function settle(timeout = 4500) {
+  const restCheck = () => evaluate(`(() => {
+    const el = document.getElementById('squishy');
+    return !document.getElementById('stage').classList.contains('is-pressing')
+      && !el.classList.contains('is-squeezing')
+      && el.style.transform === 'translate(0px, 0px) rotate(0deg) scale(1, 1)';
+  })()`);
+  let ok = await restCheck();
+  const start = Date.now();
+  while (!ok && Date.now() - start < timeout) {
+    // 无头 Chrome 的 rAF 在连续重 DOM 读取后会“睡着”；captureScreenshot 可以把帧重新推起来。
+    // 这不是页面问题（真实浏览器不会这样）；只是验收脚本的无头环境补丁，不写入截图文件。
+    try { await call('Page.captureScreenshot', { format: 'png' }); } catch { /* noop */ }
+    await pause(320);
+    ok = await restCheck();
+  }
+  if (!ok) {
+    const sq = await evaluate(`document.getElementById('squishy').dataset.squish`);
+    const tr = await evaluate(`document.getElementById('squishy').style.transform`);
+    assert.fail(`松手后没有按时静止（sq=${sq}，transform=${tr}）`);
+  }
   await pause(40);
   return snapshot();
 }
@@ -654,7 +690,192 @@ try {
   assert.ok(await waitFor(async () => !(await evaluate(`document.documentElement.classList.contains('no-scroll')`)), 1000), '关闭分享后应解除滚动锁');
   note('分享', '复制文案含今日次数/当前角色/地址；剪贴板失败时打开含全文的兜底对话框，Esc 可关');
 
-  /* ---------------- 14. 手机 390×844：真实触摸、双指、下方卡片 ---------------- */
+  /* ---------------- 14. 脆皮捏捏：第二种模式 ---------------- */
+  const softBeforeCrisp = await snapshot();
+  await clickSelector('#mode-crispy');
+  assert.ok(await waitFor(async () => (await snapshot()).mode === 'crispy', 2500), '点击脆皮模式后应切换');
+  await pause(120);
+  s = await snapshot();
+  assert.equal(s.mode, 'crispy');
+  assert.equal(s.character, 'sugar-peach');
+  assert.equal(s.todayHeading, '今日脆响');
+  assert.equal(s.count, 0, '切到脆皮时今日脆响从 0 开始');
+  assert.equal(s.countUnit, '只');
+  assert.equal(s.totalUnit, '只');
+  assert.equal(s.meterHidden, true);
+  assert.equal(s.squadCount, 1);
+  assert.equal(s.squadTitle, '今日脆皮');
+  assert.equal(s.squadMeta, '1 只 · 可重复裹壳');
+  assert.ok(s.hero.includes('咔嚓一下') && s.hero.includes('烦恼碎掉'));
+  assert.equal(s.sticker, 'CRUNCH!');
+  assert.equal(s.shareCta, '把这一声脆响分给朋友');
+  assert.ok(s.goal.includes('按住糖壳桃桃'));
+  assert.equal(s.statOneLabel, '糖壳口味');
+  assert.equal(s.fav, '焦糖糖壳');
+  assert.equal(s.statTwoLabel, '累计脆响');
+  assert.equal(s.modeCrispyPressed, 'true');
+  assert.equal(s.modeSoftPressed, 'false');
+  assert.equal(s.sw, s.iw);
+  assert.equal(s.sh, s.ih);
+  assert.equal(s.stored.mode, 'crispy');
+  assert.equal(s.stored.daily.count, softBeforeCrisp.count, '切换不改变软模式今日计数');
+  assert.equal(s.stored.total, softBeforeCrisp.total);
+  assert.equal(s.stored.crispy.daily.count, 0);
+  assert.equal((await cssVar('--accent-deep')).toLowerCase(), '#8a4a12');
+  await waitFor(async () => !(await snapshot()).toastOn, 3500);
+  await shot('desktop-crispy-home');
+  note('脆皮捏捏模式切换', '标题/导语/主题/统计/角色栏/分享文案全部切换；软计数不变；记住模式');
+
+  // 连点（down/up 之间不额外等帧）：每下 +20；第二下到 25 出 1 级、第三下 2 级、第四下 3 级、第五下 100 碎。
+  const crispCenter = await rectOf('#stage');
+  const tapCrisp = async () => {
+    await mouseDown(crispCenter.cx, crispCenter.cy);
+    await mouseUp(crispCenter.cx, crispCenter.cy);
+    await pause(70);
+  };
+  await tapCrisp();
+  s = await snapshot();
+  assert.equal(s.count, 0);
+  assert.equal(s.crackLayers, 0, '第一下（20）还不到 25，不应出现裂纹');
+  await tapCrisp();
+  s = await snapshot();
+  assert.equal(s.crackLayers, 1, '第二下应出现第 1 级裂纹');
+  assert.equal(s.count, 0, '出现裂纹时还未碎裂，不增加脆响');
+  assert.ok(s.hint.includes('还差') || s.hint.includes('裂缝'), `裂纹提示：${s.hint}`);
+  assert.ok(s.stored.crispy.daily.count === 0);
+  await pause(420); // 等裂纹生长的动画走完，截图才是稳定态
+  await shot('desktop-crispy-crack1');
+  await tapCrisp();
+  s = await snapshot();
+  assert.equal(s.crackLayers, 2, '第三下应出现第 2 级裂纹');
+  assert.equal(s.count, 0);
+  await tapCrisp();
+  s = await snapshot();
+  assert.equal(s.crackLayers, 3, '第四下应出现第 3 级裂纹');
+  assert.equal(s.count, 0);
+  await pause(420); // 同上：等第三级裂纹完全长出来
+  await shot('desktop-crispy-crack3');
+  await tapCrisp();
+  assert.ok(await waitFor(async () => (await snapshot()).core, 2000), '第五下应咔嚓碎开并换成软芯桃气包');
+  s = await snapshot();
+  assert.equal(s.core, true, '第五下应咔嚓碎开并换成软芯桃气包');
+  assert.equal(s.count, 1, '捏碎一隻后今日脆响应为 1');
+  assert.equal(s.recoatHidden, false);
+  assert.equal(s.hintHidden, true);
+  assert.ok(s.shards >= 4, `应飞出糖壳碎片：${s.shards}`);
+  assert.equal(s.crackLayers, 0, '碎裂后完整糖壳上的裂纹应消失');
+  assert.ok(s.goal.includes('今天已捏碎 1 只'));
+  assert.ok(s.toast.includes('咔嚓'));
+  assert.equal(s.stored.crispy.daily.count, 1);
+  assert.equal(s.stored.crispy.total, 1);
+  assert.equal(s.stored.crispy.byCharacter['sugar-peach'], 1);
+  assert.equal(s.stored.daily.count, softBeforeCrisp.count, '脆响不记到软模式');
+  assert.equal(s.stored.total, softBeforeCrisp.total);
+  await shot('desktop-crispy-broken');
+  await settle(6000);
+  s = await snapshot();
+  assert.equal(s.pressing, false);
+  assert.equal(s.count, 1);
+  assert.equal(s.core, true);
+  note('脆皮捏捏的脆壳', '连点逐级 0→1→2→3 级裂纹（0 只未碎）→ 第 5 下咔嚓：换桃气包软芯、飞出碎片、一次性 +1 只脆响；软计数不动');
+
+  await pause(900);
+  await mouseDown(crispCenter.cx, crispCenter.cy);
+  await pause(220);
+  await shot('desktop-crispy-core');
+  s = await snapshot();
+  assert.equal(s.count, 1, '捏软芯不增加脆响');
+  assert.equal(s.core, true);
+  assert.ok(s.sq > 0.12, `糖壳碎后软芯应可被捏：sq=${s.sq}`);
+  const corePose = await pose();
+  assert.ok(corePose.a > 1.03 && corePose.d < 0.98);
+  await mouseUp(crispCenter.cx, crispCenter.cy);
+  await settle(6000);
+  assert.equal((await snapshot()).count, 1);
+  await clickSelector('#recoat');
+  assert.ok(await waitFor(async () => !(await snapshot()).core, 2500), '再来一只应恢复完整糖壳');
+  await settle(6000);
+  s = await snapshot();
+  assert.equal(s.core, false, '再来一只应恢复完整糖壳');
+  assert.equal(s.recoatHidden, true);
+  assert.equal(s.hintHidden, false);
+  assert.equal(s.shards, 0);
+  assert.equal(s.crackLayers, 0);
+  assert.equal(s.count, 1, '重新裹壳不改变今日脆响');
+  assert.ok(s.reaction.includes('糖壳裹好'));
+  await shot('desktop-crispy-recoat');
+  note('碎后软芯与再来一只', '软芯可继续捏但不再计脆响；「再来一只」清掉裂纹/碎片/碎裂态，回到完整糖壳且计数不变');
+
+  // 按住不放：约 1.29 秒把第二只糖壳按碎（裂紋会在中途自己长出来）。
+  await pause(900);
+  await mouseDown(crispCenter.cx, crispCenter.cy);
+  s = await snapshot();
+  assert.equal(s.count, 1, '刚按住时还未碎');
+  await pause(420);
+  await shot('desktop-crispy-hold');
+  assert.ok(await waitForCount(2, 7000), '按住约 1.3 秒应能捏碎糖壳');
+  s = await snapshot();
+  assert.equal(s.core, true);
+  assert.ok(s.shards >= 4);
+  assert.equal(s.stored.crispy.total, 2);
+  await shot('desktop-crispy-hold-broken');
+  await mouseUp(crispCenter.cx, crispCenter.cy);
+  await settle(6000);
+
+  await clickSelector('#recoat');
+  assert.ok(await waitFor(async () => !(await snapshot()).core, 2500), '再来一只应恢复完整糖壳');
+  await settle(6000);
+  await pause(700);
+  await evaluate(`document.getElementById('stage').focus()`);
+  assert.equal(await evaluate('document.activeElement.id'), 'stage');
+  await keyEvent('keyDown', ' ', 'Space', 32, ' ');
+  await pause(500);
+  await shot('desktop-crispy-keyboard');
+  assert.ok(await waitForCount(3, 7000), '空格按住应能敲碎糖壳');
+  await keyEvent('keyUp', ' ', 'Space', 32);
+  await settle(6000);
+  s = await snapshot();
+  assert.equal(s.count, 3);
+  assert.equal(s.core, true);
+  assert.equal(s.stored.crispy.total, 3);
+  note('脆皮按住与键盘', '重新裹壳后，按住约 1.3 秒碎成第 2 只；再裹壳后空格按住碎成第 3 只，键盘也可玩');
+
+  await navigate();
+  s = await snapshot();
+  assert.equal(s.mode, 'crispy', '刷新后记住脆皮模式');
+  assert.equal(s.count, 3, '刷新后今日脆响保留');
+  assert.equal(s.total, 3, '刷新后累计脆响保留');
+  assert.equal(s.core, false, '刷新后是完好的新一只糖壳');
+  assert.equal(s.crackLayers, 0);
+  assert.equal(s.recoatHidden, true);
+  assert.equal(s.squadCount, 1);
+  assert.equal(s.stored.crispy.total, 3);
+  assert.equal(s.stored.daily.count, softBeforeCrisp.count, '切到脆皮再刷新，软计数仍在');
+  assert.equal(s.stored.character, softBeforeCrisp.character, '软模式上次角色仍被记住');
+  await shot('desktop-crispy-reload');
+  note('脆皮刷新保持', '刷新记住脆皮模式与 3 只脆响；糖壳回到完好的新一只，软计数与上次软角色仍被保留');
+
+  await clickSelector('#mode-soft');
+  assert.ok(await waitFor(async () => (await snapshot()).mode === 'soft', 2500), '点击捏捏乐后应切回软模式');
+  await pause(120);
+  s = await snapshot();
+  assert.equal(s.mode, 'soft');
+  assert.equal(s.squadCount, 5);
+  assert.equal(s.character, softBeforeCrisp.character);
+  assert.equal(s.count, softBeforeCrisp.count, '切回软模式，今日计数仍是原来的数字');
+  assert.equal(s.total, softBeforeCrisp.total);
+  assert.equal(s.todayHeading, '今日软乎乎');
+  assert.equal(s.countUnit, '下');
+  assert.equal(s.meterHidden, false);
+  assert.equal(s.recoatHidden, true);
+  assert.equal(s.hintHidden, false);
+  assert.ok(s.hero.includes('捏一下'));
+  assert.equal(s.sticker, 'SOFT!');
+  assert.equal(s.modeSoftPressed, 'true');
+  assert.equal(s.modeCrispyPressed, 'false');
+  note('切回捏捏乐', '五只软捏捏、主题、统计和上次选的角色全部原样回来；软/脆的今日与累计互不混');
+
+  /* ---------------- 15. 手机 390×844：真实触摸、双指、下方卡片 ---------------- */
   await restartChrome();
   await viewport(390, 844, true);
   await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -678,7 +899,7 @@ try {
   assert.ok(s.sq > 0.15, `触摸压缩量 ${s.sq}`);
   await shot('mobile-390-squeeze');
   await touchEnd();
-  await settle(2600);
+  await settle(6000);
   let afterSingle = (await snapshot()).count;
   assert.ok(afterSingle === 1 || afterSingle === 2, `单指触摸后计数 ${afterSingle}`);
   const baseMulti = afterSingle;
@@ -695,7 +916,7 @@ try {
   await shot('mobile-390-two-finger');
   const beforeMultiEnd = (await snapshot()).count;
   await touchEnd();
-  await settle(2600);
+  await settle(6000);
   s = await snapshot();
   assert.equal(s.count, beforeMultiEnd, '双指松开不应再额外计数');
   assert.ok(beforeMultiEnd === baseMulti + 1 || beforeMultiEnd === baseMulti + 2, '双指手势一次基础按压（截图久按允许深捏奖励）');
@@ -721,7 +942,19 @@ try {
   await shot('mobile-390-mochi');
   note('390 下方卡片', '统计面板、五只角色、分享按钮都在屏宽内；点选糯糯团子后主题与角色切换');
 
-  /* ---------------- 15. 320×568：最窄屏仍先看到舞台 ---------------- */
+  await evaluate(`document.getElementById('mode-crispy').click()`);
+  await pause(280);
+  s = await snapshot();
+  assert.equal(s.mode, 'crispy');
+  assert.equal(s.character, 'sugar-peach');
+  assert.equal(s.count, 0);
+  assert.equal(s.sw, s.iw);
+  assert.ok(s.hero.includes('咔嚓一下'));
+  await waitFor(async () => !(await snapshot()).toastOn, 3200);
+  await shot('mobile-390-crispy');
+  note('390 脆皮手机视图', '手机切到脆皮捏捏：标题、糖壳卡、统计与舞台都在屏宽内，未有横向溢出');
+
+  /* ---------------- 16. 320×568：最窄屏仍先看到舞台 ---------------- */
   await viewport(320, 568, true);
   await evaluate('localStorage.clear()');
   await navigate();
@@ -737,7 +970,24 @@ try {
   await shot('mobile-320-home');
   note('320×568 窄屏', '无横向溢出；顶栏、舞台、提示完整可见；自动隐藏长导语');
 
-  /* ---------------- 16. 768×1024 平板断点 ---------------- */
+  // 320 宽下的脆皮模式：标题、糖壳卡、统计与舞台都应在屏内且不横向溢出。
+  await evaluate(`document.getElementById('mode-crispy').click()`);
+  await pause(280);
+  s = await snapshot();
+  assert.equal(s.mode, 'crispy');
+  assert.equal(s.character, 'sugar-peach');
+  assert.equal(s.sw, s.iw, '320 宽脆皮模式不应横向溢出');
+  layout = await evaluate(`(() => { const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; }; return { stage: r('#stage'), squad: r('.squad-btn'), stat: r('#stat-panel'), share: r('#share'), hero: r('h1') }; })()`);
+  assert.ok(layout.stage.left >= 0 && layout.stage.right <= 320, '320 脆皮模式舞台应完整在屏内');
+  assert.ok(layout.stage.bottom <= 568, '320 脆皮模式首屏应完整看到舞台');
+  for (const [name, box] of Object.entries(layout)) {
+    if (!box || name === 'stage') continue;
+    assert.ok(box.left >= -0.5 && box.right <= 320.5, `320 脆皮模式 ${name} 不应溢出：${JSON.stringify(box)}`);
+  }
+  await shot('mobile-320-crispy');
+  note('320 脆皮窄屏', '脆皮模式在 320 宽下标题、糖壳卡、统计与舞台都在屏内，无横向溢出');
+
+  /* ---------------- 17. 768×1024 平板断点 ---------------- */
   await viewport(768, 1024, true);
   await evaluate('localStorage.clear()');
   await navigate();
@@ -749,7 +999,7 @@ try {
   await shot('tablet-768-home');
   note('768×1024 平板', '单列居中、无横向溢出、首屏完整看到舞台');
 
-  /* ---------------- 17. 减少动态效果 ---------------- */
+  /* ---------------- 18. 减少动态效果 ---------------- */
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await viewport(1280, 960, false);
   await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -773,10 +1023,26 @@ try {
   await shot('desktop-reduced');
   await mouseUp(rCenter.cx, rCenter.cy);
   await settle();
-  await call('Emulation.setEmulatedMedia', { features: [] });
   note('prefers-reduced-motion', '不呼吸、无粒子、无旋转位移；保留直接按压形变与计数；页面仍可用');
 
-  /* ---------------- 18. 最终检查 ---------------- */
+  await evaluate(`document.getElementById('mode-crispy').click()`);
+  await pause(260);
+  await settle(6000);
+  assert.equal((await snapshot()).mode, 'crispy');
+  const rcCenter = await rectOf('#stage');
+  await mouseDown(rcCenter.cx, rcCenter.cy);
+  assert.ok(await waitForCount(1, 6000), '减少动态效果时仍能按住敲碎糖壳');
+  s = await snapshot();
+  assert.equal(s.core, true);
+  assert.equal(s.shards, 4, '减少动态效果时用 4 片静态糖壳代替飞散动画');
+  assert.equal(await evaluate(`document.querySelectorAll('#fx-layer .fx-particle, #fx-layer .fx-rise').length`), 0, '减少动态效果不生成粒子');
+  await shot('desktop-reduced-crispy');
+  await mouseUp(rcCenter.cx, rcCenter.cy);
+  await settle(6000);
+  await call('Emulation.setEmulatedMedia', { features: [] });
+  note('prefers-reduced-motion · 脆皮', '糖壳仍能按到咔嚓、脆响 +1；无粒子、无震屏、糖壳片为静态，无脚本错误');
+
+  /* ---------------- 19. 最终检查 ---------------- */
   assert.deepEqual(errors, [], `页面出现脚本/控制台错误：\n${errors.join('\n')}`);
   const version = await call('Browser.getVersion').catch(() => null);
   const proof = {
@@ -788,8 +1054,10 @@ try {
     savedScreenshots: [
       'desktop-home', 'desktop-squeeze', 'desktop-deep', 'desktop-combo', 'desktop-drag',
       'desktop-mochi', 'desktop-toast', 'desktop-pudding', 'desktop-octopus', 'desktop-full', 'desktop-help',
-      'desktop-share-fallback', 'desktop-reduced', 'mobile-390-home', 'mobile-390-squeeze',
-      'mobile-390-two-finger', 'mobile-390-dashboard', 'mobile-390-mochi', 'mobile-320-home', 'tablet-768-home',
+      'desktop-share-fallback', 'desktop-reduced', 'desktop-crispy-home', 'desktop-crispy-crack1',
+      'desktop-crispy-crack3', 'desktop-crispy-broken', 'desktop-crispy-core', 'desktop-crispy-recoat', 'desktop-crispy-hold', 'desktop-crispy-hold-broken', 'desktop-crispy-keyboard', 'desktop-crispy-reload',
+      'desktop-reduced-crispy', 'mobile-390-home', 'mobile-390-squeeze', 'mobile-390-two-finger',
+      'mobile-390-dashboard', 'mobile-390-mochi', 'mobile-390-crispy', 'mobile-320-home', 'tablet-768-home',
     ],
     checks: notes,
     errors,

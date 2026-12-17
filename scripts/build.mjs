@@ -12,10 +12,12 @@ const runtimeAssets = [
   'LICENSE',
   'src/app.js',
   'src/core.js',
-  'src/storage.js',
+  'src/crispy-rules.js',
+  'src/crispy.js',
   'src/squish-physics.js',
   'src/sound.js',
   'src/squishies.js',
+  'src/storage.js',
   'public/favicon.svg',
   'public/og.png',
 ];
@@ -70,6 +72,17 @@ export async function build({ quiet = false } = {}) {
   if (built.includes('__SOURCE_REPOSITORY__') || built.includes('<!-- seo -->')) throw new Error('构建后仍有占位符未替换。');
   if (!built.includes(`rel="canonical" href="${SITE}"`)) throw new Error('构建后 canonical 不正确。');
   if (validRepo && !built.includes(`id="source-link" href="${repository}"`)) throw new Error('构建后源码链接未写入。');
+
+  // 防回归：dist 里任何一个 JS 模块的相对 import 都必须能在 dist 里找到对应文件。
+  // （v1.1 曾漏掉 src/crispy.js 与 src/crispy-rules.js，部署后线上会直接白屏。）
+  for (const rel of runtimeAssets.filter((r) => r.endsWith('.js'))) {
+    const source = await readFile(resolve(root, 'dist', rel), 'utf8');
+    for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*)['"](\.[^'"]+)['"]/g)) {
+      const target = resolve(root, 'dist', rel, '..', match[1]);
+      const info = await stat(target).catch(() => null);
+      if (!info?.isFile()) throw new Error(`dist 缺少模块：${rel} 引用了 ${match[1]}，但它没有被复制进 dist。`);
+    }
+  }
   if (!quiet) console.log(`dist/ 已生成：index.html + ${runtimeAssets.length} 个资源${validRepo ? '，源码链接已指向 ' + repository : ''}`);
 }
 

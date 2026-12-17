@@ -1,5 +1,5 @@
 
-> nieniele@1.0.0 check
+> nieniele@1.1.0 check
 > node scripts/check.mjs
 
 静态检查通过：语法、相对引用、页面元素、角色契约、无外部运行依赖、核心规则与物理、响应式样式。
