@@ -253,21 +253,34 @@
     <div class="sheet-card">
       <div class="sheet-head">
         <div>
-          <p class="sheet-kicker">SHARE THE SOFTNESS</p>
+          <p class="sheet-kicker" id="share-kicker">SHARE THE SOFTNESS</p>
           <h2 id="share-title">把这段话分给朋友</h2>
         </div>
         <form method="dialog">
-          <button class="icon-btn" type="submit" aria-label="关闭分享文案">
+          <button class="icon-btn" type="submit" aria-label="关闭分享">
             <span aria-hidden="true">×</span>
           </button>
         </form>
       </div>
       <div class="sheet-body">
-        <p class="help-note">这台设备的剪贴板暂时没有打开。长按或选中下面的文字，就能复制啦。</p>
-        <textarea id="share-text" class="share-text" readonly rows="4" aria-label="分享文案"></textarea>
-        <form method="dialog">
-          <button class="btn btn--primary btn--wide" type="submit">好的</button>
-        </form>
+        <div id="share-card-view" class="share-card-view" hidden>
+          <p id="share-card-lead" class="share-card-lead"></p>
+          <div class="share-card-frame">
+            <img id="share-card-img" class="share-card-img" alt="今日脆响分享卡">
+          </div>
+          <p id="share-card-hint" class="share-card-hint">长按图片保存，或下载后发给朋友。</p>
+          <div class="share-card-actions">
+            <button id="share-card-action" class="btn btn--primary btn--wide" type="button">下载分享卡</button>
+            <button id="share-card-copy" class="btn btn--ghost btn--wide" type="button">复制分享文案</button>
+          </div>
+        </div>
+        <div id="share-text-view">
+          <p class="help-note">这台设备的剪贴板暂时没有打开。长按或选中下面的文字，就能复制啦。</p>
+          <textarea id="share-text" class="share-text" readonly rows="4" aria-label="分享文案"></textarea>
+          <form method="dialog">
+            <button class="btn btn--primary btn--wide" type="submit">好的</button>
+          </form>
+        </div>
       </div>
     </div>
   </dialog>

@@ -18,6 +18,8 @@ const runtimeAssets = [
   'src/sound.js',
   'src/squishies.js',
   'src/storage.js',
+  'src/haptics.js',
+  'src/share-card.js',
   'public/favicon.svg',
   'public/og.png',
 ];

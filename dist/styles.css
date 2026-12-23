@@ -496,6 +496,12 @@ button, input, textarea { font-family: inherit; }
   box-shadow: 4px 4px 0 var(--accent);
 }
 .btn--primary:hover { transform: translateY(-1px); }
+.btn--ghost {
+  padding: 12px 18px; border-radius: 15px;
+  border: 1.5px solid var(--line); background: rgba(62, 45, 39, 0.055);
+  color: var(--ink); font-size: 13px; font-weight: 700; letter-spacing: 0.02em;
+}
+.btn--ghost:hover { background: rgba(62, 45, 39, 0.09); }
 .btn--wide { width: 100%; }
 
 /* ---------- 页脚 ---------- */
@@ -570,6 +576,22 @@ dialog.sheet[open] { animation: dialog-in 0.24s var(--ease-out); }
   border: 1.5px solid var(--line); border-radius: 14px; background: #FFF9F1; color: var(--ink);
   font-size: 13px; line-height: 1.7;
 }
+.share-card-lead {
+  margin: 0 0 10px; text-align: center; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.03em; color: var(--accent-deep);
+}
+.share-card-frame { display: flex; justify-content: center; }
+.share-card-img {
+  display: block; width: auto; height: auto;
+  max-width: 100%; max-height: min(48dvh, 470px);
+  border-radius: 16px; background: var(--soft);
+  box-shadow: 0 14px 30px -18px rgba(62, 45, 39, 0.55), 0 0 0 1px rgba(62, 45, 39, 0.08);
+}
+.share-card-hint {
+  margin: 10px 0 12px; text-align: center; font-size: 11.5px;
+  line-height: 1.6; color: var(--ink-soft);
+}
+.share-card-actions { display: flex; flex-direction: column; gap: 8px; }
 .no-scroll, .no-scroll body { overflow: hidden; }
 
 /* ---------- 轻提示 ---------- */

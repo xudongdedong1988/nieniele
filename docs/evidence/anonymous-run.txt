@@ -1,9 +1,11 @@
 
-> nieniele@1.0.0 test:anonymous
+> nieniele@1.1.0 test:anonymous
 > node tests/anonymous.mjs
 
 PASS 匿名访客打开线上站 — 全新用户目录、390×844、无本地数据：标题/0 下/五只角色/无横向溢出/源码链接正确
 PASS 线上真实触摸 — 新访客触摸按下 +1、0.8 秒深捏 +1，松手后 STOP；没有登录或本地旧数据
 PASS 刷新后保留 — 匿名访客刷新线上页，今日 2 下与角色仍在 localStorage
+PASS 线上脆皮捏捏 — 匿名访客切到脆皮模式、连点敲碎一只：今日脆响 +1，软模式的 2 下不受影响
+PASS 线上脆皮刷新保留 — 刷新后仍在脆皮模式，今日脆响 1 只与软模式 2 下都保留
 
-匿名访客线上验收通过（3 项），0 个脚本错误；证据已写入 docs/evidence/anonymous.json。
+匿名访客线上验收通过（5 项），0 个脚本错误；证据已写入 docs/evidence/anonymous.json。

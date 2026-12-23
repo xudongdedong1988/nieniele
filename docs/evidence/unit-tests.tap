@@ -6,291 +6,327 @@ TAP version 13
 # Subtest: 五只捏捏按固定顺序，名字与默认角色正确
 ok 1 - 五只捏捏按固定顺序，名字与默认角色正确
   ---
-  duration_ms: 5.073709
+  duration_ms: 2.713125
   type: 'test'
   ...
 # Subtest: 每只都有标签、4 句台词和完整的 7 项主题色
 ok 2 - 每只都有标签、4 句台词和完整的 7 项主题色
   ---
-  duration_ms: 0.395667
+  duration_ms: 0.579834
   type: 'test'
   ...
 # Subtest: 主题色对比度：accentDeep 在奶油底、卡片底、soft 淡底上都 ≥ 4.5:1
 ok 3 - 主题色对比度：accentDeep 在奶油底、卡片底、soft 淡底上都 ≥ 4.5:1
   ---
-  duration_ms: 0.28575
+  duration_ms: 0.585625
   type: 'test'
   ...
 # Subtest: 每只艺术字都是自包含的 320 视图盒内联 SVG，带表情切换约定
 ok 4 - 每只艺术字都是自包含的 320 视图盒内联 SVG，带表情切换约定
   ---
-  duration_ms: 0.635083
+  duration_ms: 0.733334
   type: 'test'
   ...
 # Subtest: dateKey 用本机日历，跨月/天都补零
 ok 5 - dateKey 用本机日历，跨月/天都补零
   ---
-  duration_ms: 5.307292
+  duration_ms: 2.368417
   type: 'test'
   ...
 # Subtest: 默认档案：软 / 脆皮双模式各自归零、默认软模式与桃气包
 ok 6 - 默认档案：软 / 脆皮双模式各自归零、默认软模式与桃气包
   ---
-  duration_ms: 2.117458
+  duration_ms: 0.537833
   type: 'test'
   ...
 # Subtest: normalizeProfile：损坏数据不白屏，未知角色被丢弃，坏计数归零
 ok 7 - normalizeProfile：损坏数据不白屏，未知角色被丢弃，坏计数归零
   ---
-  duration_ms: 2.373292
+  duration_ms: 0.459125
   type: 'test'
   ...
 # Subtest: normalizeProfile：隔日把今日计数清零，累计与偏好保留
 ok 8 - normalizeProfile：隔日把今日计数清零，累计与偏好保留
   ---
-  duration_ms: 0.158541
+  duration_ms: 0.125667
   type: 'test'
   ...
 # Subtest: ensureToday：只重置今日，不碰累计
 ok 9 - ensureToday：只重置今日，不碰累计
   ---
-  duration_ms: 0.113084
+  duration_ms: 0.099167
   type: 'test'
   ...
 # Subtest: addSqueeze：今日 / 累计 / 每只次数一起加，默认 +1
 ok 10 - addSqueeze：今日 / 累计 / 每只次数一起加，默认 +1
   ---
-  duration_ms: 0.115125
+  duration_ms: 0.175
   type: 'test'
   ...
 # Subtest: 深捏：同一次按压两次调用合计 +2；跨过 30 只庆祝一次
 ok 11 - 深捏：同一次按压两次调用合计 +2；跨过 30 只庆祝一次
   ---
-  duration_ms: 0.153083
+  duration_ms: 0.203833
   type: 'test'
   ...
 # Subtest: addSqueeze：一次 amount:2 也可以从 29 直接跨过 30
 ok 12 - addSqueeze：一次 amount:2 也可以从 29 直接跨过 30
   ---
-  duration_ms: 0.060958
+  duration_ms: 0.093083
   type: 'test'
   ...
 # Subtest: addSqueeze：跨日自动清零今日但累计继续
 ok 13 - addSqueeze：跨日自动清零今日但累计继续
   ---
-  duration_ms: 2.827875
+  duration_ms: 0.399417
   type: 'test'
   ...
 # Subtest: goalState：0 / 中途 / 满格 / 超出都安全
 ok 14 - goalState：0 / 中途 / 满格 / 超出都安全
   ---
-  duration_ms: 0.47725
+  duration_ms: 0.834667
   type: 'test'
   ...
 # Subtest: favoriteId：次数最多的一只；并列按展示顺序；全零为 null
 ok 15 - favoriteId：次数最多的一只；并列按展示顺序；全零为 null
   ---
-  duration_ms: 0.16775
+  duration_ms: 0.221625
   type: 'test'
   ...
 # Subtest: buildShareText：有数字时含今日次数、当前角色与链接；0 次也能分享
 ok 16 - buildShareText：有数字时含今日次数、当前角色与链接；0 次也能分享
   ---
-  duration_ms: 0.719834
+  duration_ms: 2.464
   type: 'test'
   ...
 # Subtest: v1.1 迁移：旧存档没有 mode / crispy 时补齐空白脆皮，不丢旧计数
 ok 17 - v1.1 迁移：旧存档没有 mode / crispy 时补齐空白脆皮，不丢旧计数
   ---
-  duration_ms: 2.616
+  duration_ms: 0.212208
   type: 'test'
   ...
 # Subtest: v1.1 迁移：脆皮模式与计数可往返，未知脆皮角色与非法计数被清掉
 ok 18 - v1.1 迁移：脆皮模式与计数可往返，未知脆皮角色与非法计数被清掉
   ---
-  duration_ms: 0.295208
+  duration_ms: 0.08525
   type: 'test'
   ...
 # Subtest: 脆皮每日跨日：crispy.daily 归零、crispy.total 保留，软模式不受影响
 ok 19 - 脆皮每日跨日：crispy.daily 归零、crispy.total 保留，软模式不受影响
   ---
-  duration_ms: 2.078542
+  duration_ms: 0.171292
   type: 'test'
   ...
 # Subtest: ensureToday 同时清零两种模式的今日，不碰累计
 ok 20 - ensureToday 同时清零两种模式的今日，不碰累计
   ---
-  duration_ms: 0.144834
+  duration_ms: 0.049667
   type: 'test'
   ...
 # Subtest: addCrispBreak：只加脆响，不动软模式计数；可连续捏碎多只
 ok 21 - addCrispBreak：只加脆响，不动软模式计数；可连续捏碎多只
   ---
-  duration_ms: 0.105666
+  duration_ms: 0.08525
   type: 'test'
   ...
 # Subtest: addCrispBreak 跨日自动把脆皮今日清零，累计继续
 ok 22 - addCrispBreak 跨日自动把脆皮今日清零，累计继续
   ---
-  duration_ms: 0.050292
+  duration_ms: 0.08825
   type: 'test'
   ...
 # Subtest: buildShareText：脆皮分支有自己的一套话术（有数字 / 0 只）
 ok 23 - buildShareText：脆皮分支有自己的一套话术（有数字 / 0 只）
   ---
-  duration_ms: 0.101791
+  duration_ms: 0.081
   type: 'test'
   ...
 # Subtest: normalizeProfile：日期字段非法时今日归零、累计保留（软与脆皮都算）
 ok 24 - normalizeProfile：日期字段非法时今日归零、累计保留（软与脆皮都算）
   ---
-  duration_ms: 0.108708
+  duration_ms: 0.095375
   type: 'test'
   ...
 # Subtest: ensureToday：profile.crispy 缺失或损坏时也能兜底出可用结构
 ok 25 - ensureToday：profile.crispy 缺失或损坏时也能兜底出可用结构
   ---
-  duration_ms: 1.736834
+  duration_ms: 0.068959
   type: 'test'
   ...
 # Subtest: 脆壳数值：阈值 25 / 50 / 75，满 100 碎；等级函数边界正确
 ok 26 - 脆壳数值：阈值 25 / 50 / 75，满 100 碎；等级函数边界正确
   ---
-  duration_ms: 1.7105
+  duration_ms: 1.235875
   type: 'test'
   ...
 # Subtest: 一次按下 +20；连续 5 下敲碎（前 4 下不碎），经过三级裂纹
 ok 27 - 一次按下 +20；连续 5 下敲碎（前 4 下不碎），经过三级裂纹
   ---
-  duration_ms: 0.474333
+  duration_ms: 0.343584
   type: 'test'
   ...
 # Subtest: 按住不放：约 1.29 秒碎（20 + 62/s）；跨等级返回新增等级
 ok 28 - 按住不放：约 1.29 秒碎（20 + 62/s）；跨等级返回新增等级
   ---
-  duration_ms: 0.702041
+  duration_ms: 0.295625
   type: 'test'
   ...
 # Subtest: 双指加压更快；crispFramePressure 对异常 dt 钳制
 ok 29 - 双指加压更快；crispFramePressure 对异常 dt 钳制
   ---
-  duration_ms: 0.080333
+  duration_ms: 0.070333
   type: 'test'
   ...
 # Subtest: 一次跨过多级（+80）也会报告所有新增等级并在 100 截断碎裂
 ok 30 - 一次跨过多级（+80）也会报告所有新增等级并在 100 截断碎裂
   ---
-  duration_ms: 0.146375
+  duration_ms: 0.071041
   type: 'test'
   ...
 # Subtest: resetCrispState：回到 0 / level 0 / 未碎
 ok 31 - resetCrispState：回到 0 / level 0 / 未碎
   ---
-  duration_ms: 0.187875
+  duration_ms: 0.068209
   type: 'test'
   ...
 # Subtest: 糖壳桃桃：唯一脆皮角色，数据字段与内芯引用正确
 ok 32 - 糖壳桃桃：唯一脆皮角色，数据字段与内芯引用正确
   ---
-  duration_ms: 1.075
+  duration_ms: 0.3135
   type: 'test'
   ...
 # Subtest: 糖壳桃桃：主题色对比度（浅底、soft、stageB）均 ≥ 4.5:1
 ok 33 - 糖壳桃桃：主题色对比度（浅底、soft、stageB）均 ≥ 4.5:1
   ---
-  duration_ms: 0.220584
+  duration_ms: 0.331709
   type: 'test'
   ...
 # Subtest: 糖壳桃桃：内联 SVG 契约齐全、id 带前缀、无外链与脏类名
 ok 34 - 糖壳桃桃：内联 SVG 契约齐全、id 带前缀、无外链与脏类名
   ---
-  duration_ms: 7.517667
+  duration_ms: 3.239625
   type: 'test'
   ...
 # Subtest: addCrispPressure：NaN / 负数 / 非数字都不会产生 NaN 压力
 ok 35 - addCrispPressure：NaN / 负数 / 非数字都不会产生 NaN 压力
   ---
-  duration_ms: 0.41
+  duration_ms: 0.638333
   type: 'test'
   ...
 # Subtest: 低帧率下按住仍按真实时间碎（20fps / 15fps 不应显著变慢）
 ok 36 - 低帧率下按住仍按真实时间碎（20fps / 15fps 不应显著变慢）
   ---
-  duration_ms: 0.222542
+  duration_ms: 2.455458
+  type: 'test'
+  ...
+# Subtest: 触觉：支持 vibrate 时按模式发短震，裂纹轻、碎裂三拍
+ok 37 - 触觉：支持 vibrate 时按模式发短震，裂纹轻、碎裂三拍
+  ---
+  duration_ms: 2.184084
+  type: 'test'
+  ...
+# Subtest: 触觉：静音（enabled=false）与不支持时都不调用
+ok 38 - 触觉：静音（enabled=false）与不支持时都不调用
+  ---
+  duration_ms: 0.08825
+  type: 'test'
+  ...
+# Subtest: 触觉：vibrate 抛错 / 返回 false / 未知模式都静默，不打断玩法
+ok 39 - 触觉：vibrate 抛错 / 返回 false / 未知模式都静默，不打断玩法
+  ---
+  duration_ms: 0.835709
   type: 'test'
   ...
 # Subtest: 按住：弹簧升到目标附近，形变是横向变宽、纵向变矮
-ok 37 - 按住：弹簧升到目标附近，形变是横向变宽、纵向变矮
+ok 40 - 按住：弹簧升到目标附近，形变是横向变宽、纵向变矮
   ---
-  duration_ms: 2.470167
+  duration_ms: 3.258834
   type: 'test'
   ...
 # Subtest: 松手：回弹、过冲后约 1 秒内回到静止，不会出现 NaN 或负值
-ok 38 - 松手：回弹、过冲后约 1 秒内回到静止，不会出现 NaN 或负值
+ok 41 - 松手：回弹、过冲后约 1 秒内回到静止，不会出现 NaN 或负值
   ---
-  duration_ms: 0.34625
+  duration_ms: 1.155459
   type: 'test'
   ...
 # Subtest: 两指加力：target 1.08 能把捏捏压得更宽更扁，但有上限
-ok 39 - 两指加力：target 1.08 能把捏捏压得更宽更扁，但有上限
+ok 42 - 两指加力：target 1.08 能把捏捏压得更宽更扁，但有上限
   ---
-  duration_ms: 0.126375
+  duration_ms: 0.135625
   type: 'test'
   ...
 # Subtest: 尊重减少动态效果：高阻尼不过冲、没有位移与旋转，幅度更小
-ok 40 - 尊重减少动态效果：高阻尼不过冲、没有位移与旋转，幅度更小
+ok 43 - 尊重减少动态效果：高阻尼不过冲、没有位移与旋转，幅度更小
   ---
-  duration_ms: 1.44875
+  duration_ms: 0.690292
   type: 'test'
   ...
 # Subtest: 拖动：drabToOffset 有上限且对称；squishPose 有位移/旋转
-ok 41 - 拖动：drabToOffset 有上限且对称；squishPose 有位移/旋转
+ok 44 - 拖动：drabToOffset 有上限且对称；squishPose 有位移/旋转
   ---
-  duration_ms: 0.630083
+  duration_ms: 0.739
   type: 'test'
   ...
 # Subtest: stepSquish 对异常 dt / target 做钳制
-ok 42 - stepSquish 对异常 dt / target 做钳制
+ok 45 - stepSquish 对异常 dt / target 做钳制
   ---
-  duration_ms: 0.083708
+  duration_ms: 0.243916
+  type: 'test'
+  ...
+# Subtest: 分享卡：1080×1350，今日脆响文案 / 日期 / 网址 / 文件名
+ok 46 - 分享卡：1080×1350，今日脆响文案 / 日期 / 网址 / 文件名
+  ---
+  duration_ms: 1.440417
+  type: 'test'
+  ...
+# Subtest: 分享卡：0 只就说 0 只，不编造成绩；日期为空也能用
+ok 47 - 分享卡：0 只就说 0 只，不编造成绩；日期为空也能用
+  ---
+  duration_ms: 1.587583
+  type: 'test'
+  ...
+# Subtest: 分享卡：异常数字向下取整并归零，非法日期不进入文件名
+ok 48 - 分享卡：异常数字向下取整并归零，非法日期不进入文件名
+  ---
+  duration_ms: 0.265125
   type: 'test'
   ...
 # Subtest: 没有存档时返回干净默认档案，并记住默认角色
-ok 43 - 没有存档时返回干净默认档案，并记住默认角色
+ok 49 - 没有存档时返回干净默认档案，并记住默认角色
   ---
-  duration_ms: 1.947417
+  duration_ms: 0.50925
   type: 'test'
   ...
 # Subtest: 写入后能原样读回；刷新不丢今日计数、累计、偏好
-ok 44 - 写入后能原样读回；刷新不丢今日计数、累计、偏好
+ok 50 - 写入后能原样读回；刷新不丢今日计数、累计、偏好
   ---
-  duration_ms: 2.928959
+  duration_ms: 1.55625
   type: 'test'
   ...
 # Subtest: 存档损坏 / 结构不对时退回默认，不抛错
-ok 45 - 存档损坏 / 结构不对时退回默认，不抛错
+ok 51 - 存档损坏 / 结构不对时退回默认，不抛错
   ---
-  duration_ms: 0.374292
+  duration_ms: 0.288208
   type: 'test'
   ...
 # Subtest: 换一天读取：今日归零，累计保留
-ok 46 - 换一天读取：今日归零，累计保留
+ok 52 - 换一天读取：今日归零，累计保留
   ---
-  duration_ms: 0.48825
+  duration_ms: 0.467542
   type: 'test'
   ...
 # Subtest: 存储不可用时能读、能玩，但写入返回 false 而不抛错
-ok 47 - 存储不可用时能读、能玩，但写入返回 false 而不抛错
+ok 53 - 存储不可用时能读、能玩，但写入返回 false 而不抛错
   ---
-  duration_ms: 1.728291
+  duration_ms: 1.037083
   type: 'test'
   ...
-1..47
-# tests 47
+1..53
+# tests 53
 # suites 0
-# pass 47
+# pass 53
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 209.488333
+# duration_ms 145.120916

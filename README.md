@@ -64,6 +64,11 @@
 - **小惊喜**：软模式连捏 ×N 与 30 下满格庆祝；脆皮模式连敲 ×N、壳片飞出、软芯仍可揉。
 - **原生体验**：帮助与分享兜底、系统分享、剪贴板、PWA manifest（可加主屏幕）、1200×630 的 OG 封面（软 / 脆两种模式都写在上面）。
 
+## 2026-12-23 P0 增补：震动 + 今日脆响分享卡
+
+- **震动反馈**：脆皮模式每跨一级裂纹轻震一下（12ms），「咔嚓」碎开时三拍（26 / 28 / 46ms）。只在 `navigator.vibrate` 可用的浏览器（如 Android Chrome）生效，并跟随音效开关——静音就不震；iOS Safari 不支持时静默跳过，玩法不受影响。
+- **今日脆响分享卡**：在脆皮模式点分享，先用 Canvas 画一张 1080×1350（4:5）的图片卡：今日脆响只数、日期、糖壳桃桃、网址。0 只也如实显示，不编成绩。支持文件分享的手机可用 `navigator.share({ files })` 直接发图；不支持就下载 PNG，或长按图片保存。卡片在本机生成，无第三方库、无外部请求。
+
 ## 隐私
 
 **不收集你的数据。** 没有账号、后端、Cookie 埋点、广告 SDK 或第三方请求。捏捏记录只写入这台设备当前浏览器的 `localStorage`（key：`nieniele.profile.v1`）。清除站点数据后记录不可恢复。捏捏是解压小玩具，不替代专业心理帮助。
@@ -73,10 +78,10 @@
 需要 **Node.js ≥ 22**。运行游戏与测试不需要 `npm install`；没有第三方运行依赖。
 
 ```sh
-npm test                 # 47 个单元测试：软/脆规则、存储、物理、6 只 SVG 契约与对比度
+npm test                 # 53 个单元测试：软/脆规则、存储、物理、6 只 SVG 契约与对比度、震动、分享卡文案
 npm run check            # 静态检查：语法、引用、元素、角色契约、无外部依赖、响应式与减少动效
 npm run dev              # 本地静态服务（默认 :4173），Ctrl+C 退出
-npm run test:browser     # 真实 Chrome：30 组检查 + 截图，桌面/平板/手机/触摸/键盘/两种模式/减少动效
+npm run test:browser     # 真实 Chrome：34 组检查 + 截图，桌面/平板/手机/触摸/键盘/两种模式/分享卡/震动/减少动效
 npm run build            # 生成干净的 dist/（含 SEO、OG 图、页脚仓库链接）
 npm run test:deployment  # 逐文件比较线上与 dist 的 SHA-256
 npm run test:anonymous   # 全新 Chrome 用户目录打开线上站：软模式触摸一次 + 脆皮模式敲碎一只 + 刷新
@@ -103,6 +108,8 @@ src/crispy-rules.js     脆壳纯规则：压力、三级阈值、碎裂判定
 src/sound.js            Web Audio 现场合成（软音 / 脆响）
 src/squishies.js        五只软角色：SVG 美术、台词、主题色
 src/crispy.js           糖壳桃桃：脆壳 SVG、主题色、crust 配色、台词
+src/haptics.js          震动反馈：navigator.vibrate 的特性检测与模式，失败静默
+src/share-card.js       今日脆响分享卡：Canvas 2D 画 1080×1350 图片（纯文案 / 绘制 / PNG Blob）
 public/                 favicon、1200×630 OG 封面
 tests/                  Node 单测 + Chrome CDP 验收 + 线上检查
 scripts/                build / check / serve / deploy / make-og / git-push

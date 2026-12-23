@@ -726,6 +726,59 @@ try {
   await shot('desktop-crispy-home');
   note('脆皮捏捏模式切换', '标题/导语/主题/统计/角色栏/分享文案全部切换；软计数不变；记住模式');
 
+  /* 14a. 今日脆响分享卡：0 只也能分享，不编造成绩 */
+  await evaluate(`(() => {
+    window.__vibrateCalls = [];
+    try { Object.defineProperty(navigator, 'vibrate', { value: (pattern) => { window.__vibrateCalls.push(pattern); return true; }, configurable: true }); } catch {}
+    try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } catch {}
+    try { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); } catch {}
+  })()`);
+  await clickSelector('#share');
+  assert.ok(await waitFor(async () => await evaluate(`document.getElementById('share-dialog').open`), 6000), '脆皮模式的分享按钮应打开分享卡预览');
+  assert.ok(await waitFor(async () => await evaluate(`(() => { const i = document.getElementById('share-card-img'); return i.complete && i.naturalWidth === 1080; })()`), 4000), '分享卡图片应加载完成（1080 宽）');
+  const cardZero = await evaluate(`(() => {
+    const q = (id) => document.getElementById(id);
+    const img = q('share-card-img');
+    return {
+      nw: img.naturalWidth, nh: img.naturalHeight, src: img.src, alt: img.alt,
+      cardHidden: q('share-card-view').hidden, textHidden: q('share-text-view').hidden,
+      title: q('share-title').textContent, kicker: q('share-kicker').textContent,
+      lead: q('share-card-lead').textContent, hint: q('share-card-hint').textContent,
+      action: q('share-card-action').textContent,
+    };
+  })()`);
+  assert.equal(cardZero.cardHidden, false, '分享对话框应切到图片卡视图');
+  assert.equal(cardZero.textHidden, true, '分享对话框应隐藏文字兜底视图');
+  assert.equal(cardZero.nw, 1080);
+  assert.equal(cardZero.nh, 1350);
+  assert.ok(cardZero.src.startsWith('blob:'), '分享卡应用本地 blob URL 预览，不走网络');
+  assert.equal(cardZero.title, '把这一声脆响分给朋友');
+  assert.equal(cardZero.kicker, 'SHARE THE CRUNCH');
+  assert.ok(cardZero.lead.includes('今日脆响 0 只'), `0 只应如实显示：${cardZero.lead}`);
+  assert.ok(cardZero.alt.includes('0 只'), `图片替代文字应包含 0 只：${cardZero.alt}`);
+  assert.equal(cardZero.action, '下载分享卡', '没有文件分享能力时主按钮应是下载');
+  assert.ok(cardZero.hint.includes('长按'), '应提示长按保存');
+  await shot('desktop-share-card-zero');
+
+  // 无系统分享能力：主按钮走下载，文件名带日期与 0 只
+  await evaluate(`(() => {
+    window.__origAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { window.__download = { name: this.download, href: this.href }; };
+  })()`);
+  await evaluate(`document.getElementById('share-card-action').click()`);
+  await pause(100);
+  const download = await evaluate('window.__download');
+  assert.ok(download && download.name === `nieniele-crisp-${dateKey()}-0.png`, `下载文件名应带日期与数量：${JSON.stringify(download)}`);
+  assert.ok(download.href.startsWith('blob:'), '下载应指向本地生成的 blob 图片');
+  assert.ok((await snapshot()).toast.includes('已开始下载'), '下载后应有提示');
+  await evaluate(`HTMLAnchorElement.prototype.click = window.__origAnchorClick; delete window.__origAnchorClick;`);
+
+  await pressEscape();
+  assert.ok(await waitFor(async () => !(await evaluate(`document.getElementById('share-dialog').open`)), 1000), 'Esc 应关闭分享卡');
+  assert.ok(await waitFor(async () => !(await evaluate(`document.documentElement.classList.contains('no-scroll')`)), 1000), '关闭分享卡后应解除滚动锁');
+  assert.ok(await waitFor(async () => (await evaluate(`document.getElementById('share-card-img').getAttribute('src')`)) === null, 1000), '关闭后应释放分享卡图片 URL');
+  note('今日脆响分享卡（0 只）', '1080×1350 本地 Canvas 卡片；0 只如实显示不编成绩；无文件分享能力时下载按钮给出带日期的 PNG；Esc 可关且解锁滚动');
+
   // 连点（down/up 之间不额外等帧）：每下 +20；第二下到 25 出 1 级、第三下 2 级、第四下 3 级、第五下 100 碎。
   const crispCenter = await rectOf('#stage');
   const tapCrisp = async () => {
@@ -771,6 +824,7 @@ try {
   assert.equal(s.stored.crispy.byCharacter['sugar-peach'], 1);
   assert.equal(s.stored.daily.count, softBeforeCrisp.count, '脆响不记到软模式');
   assert.equal(s.stored.total, softBeforeCrisp.total);
+  assert.deepEqual(await evaluate('window.__vibrateCalls'), [], '音效关闭时不震动（震动跟随音效开关）');
   await shot('desktop-crispy-broken');
   await settle(6000);
   s = await snapshot();
@@ -854,6 +908,64 @@ try {
   assert.equal(s.stored.character, softBeforeCrisp.character, '软模式上次角色仍被记住');
   await shot('desktop-crispy-reload');
   note('脆皮刷新保持', '刷新记住脆皮模式与 3 只脆响；糖壳回到完好的新一只，软计数与上次软角色仍被保留');
+
+  /* 14b. 3 只时的分享卡 → 系统文件分享；音效打开后的震动反馈 */
+  await evaluate(`(() => {
+    window.__vibrateCalls = [];
+    window.__shared = null;
+    try { Object.defineProperty(navigator, 'vibrate', { value: (pattern) => { window.__vibrateCalls.push(pattern); return true; }, configurable: true }); } catch {}
+    try {
+      Object.defineProperty(navigator, 'canShare', { value: (data) => Boolean(data && Array.isArray(data.files) && data.files.length === 1 && data.files[0].type === 'image/png'), configurable: true });
+      Object.defineProperty(navigator, 'share', { value: async (data) => {
+        window.__shared = { title: data.title, text: data.text, files: (data.files || []).map((file) => ({ name: file.name, type: file.type, size: file.size })) };
+      }, configurable: true });
+    } catch {}
+  })()`);
+  await clickSelector('#share');
+  assert.ok(await waitFor(async () => await evaluate(`document.getElementById('share-dialog').open`), 6000), '3 只脆响应能打开分享卡');
+  assert.ok(await waitFor(async () => await evaluate(`(() => { const i = document.getElementById('share-card-img'); return i.complete && i.naturalWidth === 1080; })()`), 4000));
+  const cardThree = await evaluate(`(() => ({
+    lead: document.getElementById('share-card-lead').textContent,
+    hint: document.getElementById('share-card-hint').textContent,
+    action: document.getElementById('share-card-action').textContent,
+    alt: document.getElementById('share-card-img').alt,
+  }))()`);
+  assert.ok(cardThree.lead.includes('今日脆响 3 只'), `分享卡读数应为 3 只：${cardThree.lead}`);
+  assert.ok(cardThree.alt.includes('3 只'), `图片替代文字应包含 3 只：${cardThree.alt}`);
+  assert.equal(cardThree.action, '分享这张卡片', '有文件分享能力时主按钮应变成分享');
+  assert.ok(cardThree.hint.includes('长按'));
+  await shot('desktop-share-card');
+  await evaluate(`document.getElementById('share-card-action').click()`);
+  assert.ok(await waitFor(async () => !(await evaluate(`document.getElementById('share-dialog').open`)), 2000), '系统分享成功后应关闭分享卡');
+  const shared = await evaluate('window.__shared');
+  assert.ok(shared, '应调用 navigator.share');
+  assert.equal(shared.title, '今日脆响 · 捏捏乐');
+  assert.ok(shared.text.includes('3 只脆皮捏捏'), `分享文案应带 3 只脆响：${shared.text}`);
+  assert.equal(shared.files.length, 1);
+  assert.equal(shared.files[0].name, `nieniele-crisp-${dateKey()}-3.png`);
+  assert.equal(shared.files[0].type, 'image/png');
+  assert.ok(shared.files[0].size > 20000, `分享卡 PNG 应是一张真图：${shared.files[0].size} bytes`);
+  assert.ok((await snapshot()).toast.includes('分享成功'));
+  await waitFor(async () => !(await snapshot()).toastOn, 3000);
+  note('今日脆响分享卡（3 只）+ 系统文件分享', '卡片读数 3 只；可分享文件时主按钮为「分享这张卡片」，navigator.share 收到 1 张 PNG 与分享文案；成功后关闭对话框');
+
+  await clickSelector('#sound-toggle');
+  await pause(120);
+  assert.equal((await snapshot()).sound, 'true', '应能重新打开音效');
+  const holdCenter = await rectOf('#stage');
+  await mouseDown(holdCenter.cx, holdCenter.cy);
+  assert.ok(await waitForCount(4, 7000), '打开音效后按住应能再敲碎一只');
+  await mouseUp(holdCenter.cx, holdCenter.cy);
+  await settle(6000);
+  s = await snapshot();
+  assert.equal(s.count, 4);
+  const vibes = await evaluate('window.__vibrateCalls');
+  assert.ok(vibes.length >= 2, `应有裂纹与碎壳震动：${JSON.stringify(vibes)}`);
+  assert.deepEqual(vibes[vibes.length - 1], [26, 28, 46], '碎壳应是三拍震动');
+  assert.ok(vibes.slice(0, -1).every((v) => v === 12), `裂纹升级应是短震：${JSON.stringify(vibes)}`);
+  assert.ok(vibes.slice(0, -1).length >= 1, '按住过程中至少跨一级裂纹');
+  await shot('desktop-crispy-haptic');
+  note('震动反馈', '音效关闭时不震；打开后裂纹升级 tick（12ms）、碎壳 break（26/28/46ms 三拍）；不支持的设备静默');
 
   await clickSelector('#mode-soft');
   assert.ok(await waitFor(async () => (await snapshot()).mode === 'soft', 2500), '点击捏捏乐后应切回软模式');
@@ -954,6 +1066,25 @@ try {
   await shot('mobile-390-crispy');
   note('390 脆皮手机视图', '手机切到脆皮捏捏：标题、糖壳卡、统计与舞台都在屏宽内，未有横向溢出');
 
+  // 手机上的分享卡预览：先在屏内看到图，再决定保存 / 分享
+  await evaluate(`(() => { try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } catch {} })()`);
+  await evaluate(`document.getElementById('share').click()`);
+  assert.ok(await waitFor(async () => await evaluate(`document.getElementById('share-dialog').open`), 6000), '390 手机应能打开分享卡');
+  assert.ok(await waitFor(async () => await evaluate(`(() => { const i = document.getElementById('share-card-img'); return i.complete && i.naturalWidth === 1080; })()`), 4000));
+  const mobileCard = await evaluate(`(() => {
+    const r = document.getElementById('share-card-img').getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height, sw: document.documentElement.scrollWidth, iw: innerWidth, vh: innerHeight };
+  })()`);
+  assert.ok(mobileCard.left >= 0 && mobileCard.right <= 390.5, `手机分享卡不应横向溢出：${JSON.stringify(mobileCard)}`);
+  assert.ok(mobileCard.sw <= mobileCard.iw, '打开分享卡后页面仍不应横向溢出');
+  assert.ok(mobileCard.width > 200 && mobileCard.height > 250, `手机分享卡应有可读尺寸：${JSON.stringify(mobileCard)}`);
+  assert.ok(mobileCard.top >= 0 && mobileCard.bottom <= mobileCard.vh, '手机首屏应完整看到分享卡');
+  await shot('mobile-390-share-card');
+  await pressEscape();
+  assert.ok(await waitFor(async () => !(await evaluate(`document.getElementById('share-dialog').open`)), 1000), 'Esc 应关闭手机分享卡');
+  assert.ok(await waitFor(async () => !(await evaluate(`document.documentElement.classList.contains('no-scroll')`)), 1000), '关闭手机分享卡后应解除滚动锁');
+  note('390 手机分享卡', '分享卡在 390 宽屏内完整可见、不横向溢出；预览后 Esc 可关并解锁滚动');
+
   /* ---------------- 16. 320×568：最窄屏仍先看到舞台 ---------------- */
   await viewport(320, 568, true);
   await evaluate('localStorage.clear()');
@@ -1011,6 +1142,12 @@ try {
   await mouseDown(rCenter.cx, rCenter.cy);
   await pause(260);
   s = await snapshot();
+  for (let i = 0; i < 6 && !(s.sq > 0.1); i++) {
+    // 无头 Chrome 的 rAF 偶尔会睡过去：一次截图把帧推醒，再读形变；断言不变。
+    await call('Page.captureScreenshot', { format: 'png' });
+    await pause(150);
+    s = await snapshot();
+  }
   assert.equal(s.count, 1);
   assert.ok(s.sq > 0.1, '减少动态效果时仍应有直接形变反馈');
   const rPose = await pose();
@@ -1056,8 +1193,9 @@ try {
       'desktop-mochi', 'desktop-toast', 'desktop-pudding', 'desktop-octopus', 'desktop-full', 'desktop-help',
       'desktop-share-fallback', 'desktop-reduced', 'desktop-crispy-home', 'desktop-crispy-crack1',
       'desktop-crispy-crack3', 'desktop-crispy-broken', 'desktop-crispy-core', 'desktop-crispy-recoat', 'desktop-crispy-hold', 'desktop-crispy-hold-broken', 'desktop-crispy-keyboard', 'desktop-crispy-reload',
+      'desktop-share-card-zero', 'desktop-share-card', 'desktop-crispy-haptic',
       'desktop-reduced-crispy', 'mobile-390-home', 'mobile-390-squeeze', 'mobile-390-two-finger',
-      'mobile-390-dashboard', 'mobile-390-mochi', 'mobile-390-crispy', 'mobile-320-home', 'tablet-768-home',
+      'mobile-390-dashboard', 'mobile-390-mochi', 'mobile-390-crispy', 'mobile-390-share-card', 'mobile-320-home', 'tablet-768-home',
     ],
     checks: notes,
     errors,

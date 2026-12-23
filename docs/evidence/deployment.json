@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17T13:04:15.330Z",
+  "date": "2026-12-23T12:53:58.406Z",
   "url": "https://nieniele.xudongdedong.workers.dev/",
   "repository": "https://github.com/xudongdedong1988/nieniele",
   "verified": true,
@@ -12,8 +12,8 @@
     },
     "index.html": {
       "status": 200,
-      "bytes": 14222,
-      "sha256": "5e3111699f2d23f6a01e8ae3505d380d2c80a88fc40951e555eb30e0ac0cb50d",
+      "bytes": 14989,
+      "sha256": "410fdab876cbd6d5167171a27715c01c0a7c56d4c3fca001b58fecd9e6f4a3eb",
       "contentType": "text/html"
     },
     "manifest.webmanifest": {
@@ -36,8 +36,8 @@
     },
     "src/app.js": {
       "status": 200,
-      "bytes": 45678,
-      "sha256": "6f5e9d2804df11406564f8869b3eb8fc5038dd9debcb877f0e74f0fc41f7101e",
+      "bytes": 50726,
+      "sha256": "df562d440da0d54946a8a43d3ca8d5c2e443e283413eeae4b32e8f7c8ecc0c4b",
       "contentType": "text/javascript"
     },
     "src/core.js": {
@@ -56,6 +56,18 @@
       "status": 200,
       "bytes": 11407,
       "sha256": "ae72ec0a5007b22d8830f72a557a89e35de6115a04799f271a7fa3ecfaef3dc5",
+      "contentType": "text/javascript"
+    },
+    "src/haptics.js": {
+      "status": 200,
+      "bytes": 903,
+      "sha256": "eb0dc74b89cf304c7dc6e1e0f3280679af5ab029fc78d944f1264c42290729cb",
+      "contentType": "text/javascript"
+    },
+    "src/share-card.js": {
+      "status": 200,
+      "bytes": 10250,
+      "sha256": "9fd9bd271e0a350f0b66efdd6c51976bdc0c13c40c9bb71cbd701dbb5bf65ba5",
       "contentType": "text/javascript"
     },
     "src/sound.js": {
@@ -84,15 +96,15 @@
     },
     "styles.css": {
       "status": 200,
-      "bytes": 39941,
-      "sha256": "3be23f9540cd5663ebfb7c210b62e18a0a83a4cb3642b318c0e12a0f01797f27",
+      "bytes": 40874,
+      "sha256": "3740218f71980db77337e4883ad4028cfb49fd2c2f07f345916fa778b29bf6b7",
       "contentType": "text/css"
     }
   },
   "root": {
     "status": 200,
-    "bytes": 14222,
-    "sha256": "5e3111699f2d23f6a01e8ae3505d380d2c80a88fc40951e555eb30e0ac0cb50d"
+    "bytes": 14989,
+    "sha256": "410fdab876cbd6d5167171a27715c01c0a7c56d4c3fca001b58fecd9e6f4a3eb"
   },
   "missingPathStatus": 404
 }

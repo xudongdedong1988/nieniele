@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-17T13:06:03.970Z",
-  "url": "http://127.0.0.1:58054",
+  "date": "2026-12-23T12:56:19.703Z",
+  "url": "http://127.0.0.1:60562",
   "siteRoot": "dist",
   "browser": {
-    "product": "Chrome/159.0.8154.108",
-    "revision": "@f26d35916422bec2c3e3f8447eb6ecd068c43095",
+    "product": "Chrome/159.0.8154.113",
+    "revision": "@d5259508ce2741a8a95a777bc5322901f84ffbf2",
     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
   },
   "viewports": [
@@ -37,6 +37,9 @@
     "desktop-crispy-hold-broken",
     "desktop-crispy-keyboard",
     "desktop-crispy-reload",
+    "desktop-share-card-zero",
+    "desktop-share-card",
+    "desktop-crispy-haptic",
     "desktop-reduced-crispy",
     "mobile-390-home",
     "mobile-390-squeeze",
@@ -44,6 +47,7 @@
     "mobile-390-dashboard",
     "mobile-390-mochi",
     "mobile-390-crispy",
+    "mobile-390-share-card",
     "mobile-320-home",
     "tablet-768-home"
   ],
@@ -117,6 +121,10 @@
       "detail": "标题/导语/主题/统计/角色栏/分享文案全部切换；软计数不变；记住模式"
     },
     {
+      "name": "今日脆响分享卡（0 只）",
+      "detail": "1080×1350 本地 Canvas 卡片；0 只如实显示不编成绩；无文件分享能力时下载按钮给出带日期的 PNG；Esc 可关且解锁滚动"
+    },
+    {
       "name": "脆皮捏捏的脆壳",
       "detail": "连点逐级 0→1→2→3 级裂纹（0 只未碎）→ 第 5 下咔嚓：换桃气包软芯、飞出碎片、一次性 +1 只脆响；软计数不动"
     },
@@ -133,6 +141,14 @@
       "detail": "刷新记住脆皮模式与 3 只脆响；糖壳回到完好的新一只，软计数与上次软角色仍被保留"
     },
     {
+      "name": "今日脆响分享卡（3 只）+ 系统文件分享",
+      "detail": "卡片读数 3 只；可分享文件时主按钮为「分享这张卡片」，navigator.share 收到 1 张 PNG 与分享文案；成功后关闭对话框"
+    },
+    {
+      "name": "震动反馈",
+      "detail": "音效关闭时不震；打开后裂纹升级 tick（12ms）、碎壳 break（26/28/46ms 三拍）；不支持的设备静默"
+    },
+    {
       "name": "切回捏捏乐",
       "detail": "五只软捏捏、主题、统计和上次选的角色全部原样回来；软/脆的今日与累计互不混"
     },
@@ -147,6 +163,10 @@
     {
       "name": "390 脆皮手机视图",
       "detail": "手机切到脆皮捏捏：标题、糖壳卡、统计与舞台都在屏宽内，未有横向溢出"
+    },
+    {
+      "name": "390 手机分享卡",
+      "detail": "分享卡在 390 宽屏内完整可见、不横向溢出；预览后 Esc 可关并解锁滚动"
     },
     {
       "name": "320×568 窄屏",

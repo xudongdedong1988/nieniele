@@ -1,37 +1,32 @@
 
-> nieniele@1.0.0 deploy
+> nieniele@1.1.0 deploy
 > node scripts/deploy.mjs
 
-dist/ 已生成：index.html + 11 个资源，源码链接已指向 https://github.com/xudongdedong1988/nieniele
+dist/ 已生成：index.html + 15 个资源，源码链接已指向 https://github.com/xudongdedong1988/nieniele
 
- ⛅️ wrangler 4.112.0 (update available 4.175.0)
-───────────────────────────────────────────────
+ ⛅️ wrangler 4.176.0
+────────────────────
+
+Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
 🌀 Building list of assets...
-✨ Read 14 files from the assets directory /Users/xudongchen/Desktop/GitHub项目-捏捏乐/dist
+✨ Read 18 files from the assets directory /Users/xudongchen/Desktop/GitHub项目/nieniele/dist
 🌀 Starting asset upload...
-🌀 Found 12 new or modified static assets to upload. Proceeding with upload...
-+ /manifest.webmanifest
-+ /LICENSE
-+ /src/sound.js
-+ /src/squishies.js
-+ /public/favicon.svg
-+ /src/squish-physics.js
-+ /index.html
+🌀 Found 5 new or modified static assets to upload. Proceeding with upload...
++ /src/haptics.js
 + /styles.css
-+ /src/storage.js
-+ /src/core.js
++ /src/share-card.js
 + /src/app.js
-+ /public/og.png
-Uploaded 4 of 12 assets
-Uploaded 8 of 12 assets
-Uploaded 12 of 12 assets
-✨ Success! Uploaded 12 files (2.79 sec)
++ /index.html
+Uploaded 1 of 5 assets
+Uploaded 3 of 5 assets
+Uploaded 5 of 5 assets
+✨ Success! Uploaded 5 files (11 already uploaded) (3.13 sec)
 
 Total Upload: 0.33 KiB / gzip: 0.23 KiB
-Uploaded nieniele (5.26 sec)
-Deployed nieniele triggers (1.69 sec)
+Uploaded nieniele (7.72 sec)
+Deployed nieniele triggers (1.18 sec)
   https://nieniele.xudongdedong.workers.dev
-Current Version ID: b7a23bfa-061e-4c70-b29b-741aeb1a9817
+Current Version ID: dab082ba-d5c7-4223-99ff-cad096b53968
 
 已部署 https://nieniele.xudongdedong.workers.dev/；线上首页与 dist/index.html 的 SHA-256 一致。源码：https://github.com/xudongdedong1988/nieniele
 下一步：npm run test:deployment && npm run test:anonymous

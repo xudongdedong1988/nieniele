@@ -275,3 +275,31 @@ npm run push             # 推送 main
 需要 Node ≥ 22、本机 Chrome、已登录的 `wrangler` 与 `gh`。无第三方运行依赖，无需 `npm install`。
 
 > 推送请用 `npm run push` 而不是 `git push`：Apple Git 2.50.1 在 HTTP/2 下，`POST /git-receive-pack` 不会带上前一次 GET 认证过的 Authorization 头，GitHub 会回 401（`RPC failed; HTTP 401`）。`scripts/git-push.sh` 在 push 时显式挂上认证头，让每个请求都带上凭据。
+
+---
+
+# 第三部分 · 2026-12-23 P0 增补（震动 + 今日脆响分享卡）
+
+以上 v1.1 记录原样保留。本轮按东哥确认的 P0 只做两件：**补上真正的震动反馈**和**「今日脆响」分享图片卡**；不改计数规则、不改存档结构，也不动已经有的连击 / 粒子 / 裂纹音阶。
+
+## 13. 这次做了什么
+
+- **震动反馈**（`src/haptics.js`）：特性检测 `navigator.vibrate`；裂纹每升一级轻震 12ms；「咔嚓」碎开时三拍 26 / 28 / 46ms。跟随现有音效开关（静音不震）；不支持的浏览器（如 iOS Safari）静默跳过。调用点在 `beginPress`、`frame`、`shatterCrisp`。
+- **今日脆响分享卡**（`src/share-card.js`）：脆皮模式点分享 → 本地 Canvas 2D 画 1080×1350（4:5）PNG → 分享对话框先预览。内容：今日脆响只数、日期、糖壳桃桃、网址。0 只如实写 0 只。能力允许时主按钮是「分享这张卡片」（`navigator.share({ files })`）；否则「下载分享卡」。也可长按图片保存或复制分享文案。无第三方库、无外部请求。
+- **修复的坑**：无头 Chrome 在该对话框「Esc 关过 → 再开 → 再 Esc」时偶发不派发 `close` 事件。图片 blob URL 的释放在 `closeDialog()` 里同步做，`close` 监听只作兜底，避免泄漏。
+
+## 14. 怎么验的
+
+- `npm test`：**53 个单元测试全过**（+6：haptics 3 组、share-card 文案 3 组）。
+- `npm run check`：通过。
+- `SITE_ROOT=dist npm run test:browser`：**34 组真实 Chrome 检查全过，0 个脚本 / 控制台错误**。新增：0 只分享卡不编成绩、下载文件名带日期与数量、3 只卡读数正确、系统文件分享收到 1 张 PNG 与分享文案、手机 390 宽完整可见、音效关闭不震、打开后 tick（12ms）→ break（[26,28,46]）三拍。
+- `npm run deploy`：已部署 `https://nieniele.xudongdedong.workers.dev`，Worker 版本 `dab082ba-d5c7-4223-99ff-cad096b53968`。
+- `npm run test:deployment`：**16 个线上文件全部 HTTP 200，SHA-256 与 dist 一致**（含 `src/haptics.js`、`src/share-card.js`），不存在路径 404。
+- `npm run test:anonymous`：全新 Chrome 用户目录访问线上站，5 项通过（软模式触摸 / 深捏、刷新保留、脆皮敲碎一只、脆皮刷新保留）。
+- 截图：`docs/screenshots/desktop-share-card-zero.png`、`desktop-share-card.png`、`mobile-390-share-card.png`、`desktop-crispy-haptic.png`。
+
+## 15. 边界
+
+- 震动只在支持 `navigator.vibrate` 的浏览器生效（如 Android Chrome）；iOS Safari 没有该 API，静默跳过。**未在实体 Android / iPhone 上验证实际震感**。
+- 微信内置浏览器通常不支持 Web Share；此时走「预览 + 长按保存 / 下载 PNG」。**真机微信转发流程尚未实测**。
+- 分享卡没有二维码，只有网址文字；没有排行榜、没有分享次数统计。

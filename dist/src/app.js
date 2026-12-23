@@ -13,6 +13,8 @@ import {
 import { readProfile, writeProfile, browserStorage } from './storage.js';
 import { createSquishState, stepSquish, isSquishSettled, squishTransform, dragToOffset } from './squish-physics.js';
 import { createSquishSound } from './sound.js';
+import { createHaptics } from './haptics.js';
+import { buildShareCardModel, renderShareCardBlob, CARD_FONTS } from './share-card.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,6 +28,15 @@ const els = {
   helpClosePrimary: $('help-close-primary'),
   shareDialog: $('share-dialog'),
   shareText: $('share-text'),
+  shareKicker: $('share-kicker'),
+  shareTitle: $('share-title'),
+  shareCardView: $('share-card-view'),
+  shareTextView: $('share-text-view'),
+  shareCardImg: $('share-card-img'),
+  shareCardLead: $('share-card-lead'),
+  shareCardHint: $('share-card-hint'),
+  shareCardAction: $('share-card-action'),
+  shareCardCopy: $('share-card-copy'),
   heroLineOne: $('hero-line-one'),
   heroLineTwo: $('hero-line-two'),
   eyebrowText: $('eyebrow-text'),
@@ -73,6 +84,7 @@ let profile = readProfile(storage, { today: dateKey(), ids, crispyIds });
 if (!ids.includes(profile.character)) profile.character = squishyById(profile.character).id;
 
 const sound = createSquishSound();
+const haptics = createHaptics(typeof navigator === 'undefined' ? null : navigator);
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let reducedMotion = motionQuery.matches;
 
@@ -100,6 +112,7 @@ let gainTimer = 0;
 let toastTimer = 0;
 let celebrateTimer = 0;
 let shareBusy = false;
+let cardShare = null;
 let lastPhrase = '';
 let storageWarned = false;
 
@@ -123,6 +136,12 @@ const MODE_COPY = {
     shareSub: '带上今日的脆响和这只脆皮',
   },
 };
+
+/** 触觉反馈：只在支持震动且音效没关时震一下；不支持或失败都静默。 */
+function haptic(kind) {
+  if (!profile.sound) return false;
+  return haptics.pulse(kind);
+}
 
 /* ---------------- 模式 / 角色 / 主题 ---------------- */
 
@@ -675,6 +694,7 @@ function spawnCrispShards() {
 
 function shatterCrisp() {
   if (profile.sound) sound.crispShatter();
+  haptic('break');
   const core = squishyById(current.coreId ?? 'peach');
   els.squishy.innerHTML = core.art;
   els.squishy.classList.add('is-core');
@@ -770,6 +790,7 @@ function beginPress() {
         for (const level of result.newLevels) drawCrackLayer(level);
         // 跨级时只响这一下（按新的裂纹等级），不再叠加「按下的小咔」。
         if (profile.sound) sound.crispTick(result.level);
+        haptic('tick');
       } else {
         // 没跨级：按下的一声小咔。
         if (profile.sound) sound.crispTick(Math.min(CRISP_MAX_LEVEL, crisp.level + 1));
@@ -902,6 +923,7 @@ function frame(now) {
     if (result.newLevels.length && !result.justBroke) {
       for (const level of result.newLevels) drawCrackLayer(level);
       if (profile.sound) sound.crispTick(crisp.level);
+      haptic('tick');
       updateHint();
     }
     if (result.justBroke) shatterCrisp();
@@ -1081,6 +1103,7 @@ function closeDialog(dialog) {
     else dialog.removeAttribute('open');
   }
   if (!els.helpDialog.open && !els.shareDialog.open) document.documentElement.classList.remove('no-scroll');
+  if (dialog === els.shareDialog) releaseCardShare();
 }
 
 function wireDialog(dialog) {
@@ -1131,12 +1154,133 @@ function fallbackCopy(text) {
   }
 }
 
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* 继续用 execCommand 兜底 */ }
+  return fallbackCopy(text);
+}
+
+/** 分享对话框有两个视图：文字兜底 / 今日脆响图片卡。 */
+function setShareView(view) {
+  const card = view === 'card';
+  els.shareCardView.hidden = !card;
+  els.shareTextView.hidden = card;
+  els.shareKicker.textContent = card ? 'SHARE THE CRUNCH' : 'SHARE THE SOFTNESS';
+  els.shareTitle.textContent = card ? '把这一声脆响分给朋友' : '把这段话分给朋友';
+}
+
+/** 释放上一次的分享卡图片 URL（close 事件在 Chrome 里偶有不派发，这里同步收口）。 */
+function releaseCardShare() {
+  if (cardShare?.url) URL.revokeObjectURL(cardShare.url);
+  cardShare = null;
+  els.shareCardImg.removeAttribute('src');
+}
+
+function canShareFiles(file) {
+  try {
+    return typeof navigator.share === 'function'
+      && typeof navigator.canShare === 'function'
+      && navigator.canShare({ files: [file] }) === true;
+  } catch {
+    return false;
+  }
+}
+
+/** 系统分享图片（能用就用）；不支持或失败就下载。 */
+async function shareCardAction() {
+  if (!cardShare) return;
+  if (cardShare.canShare) {
+    try {
+      await navigator.share({
+        files: [cardShare.file],
+        title: '今日脆响 · 捏捏乐',
+        text: cardShare.text,
+      });
+      toast('分享成功，谢谢你把这份快乐递出去～');
+      closeDialog(els.shareDialog);
+      return;
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      // 系统分享失败时，退到最稳的一条路：下载图片。
+    }
+  }
+  downloadShareCard();
+}
+
+function downloadShareCard() {
+  if (!cardShare) return;
+  const link = document.createElement('a');
+  link.href = cardShare.url;
+  link.download = cardShare.filename;
+  link.rel = 'noopener';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  toast('分享卡已开始下载，去发给朋友吧～', 2600);
+}
+
+async function copyCardText() {
+  if (!cardShare) return;
+  const copied = await copyText(cardShare.text);
+  toast(copied ? '分享文案已复制，去黏给朋友吧～' : '没复制成功，长按上面的图片保存吧');
+}
+
+/** 脆皮模式：先画「今日脆响」图片卡，再在对话框里预览 / 分享 / 下载。 */
+async function openShareCard(text) {
+  const url = shareUrl();
+  const count = profile.crispy.daily.count;
+  const date = profile.crispy.daily.date;
+  const model = buildShareCardModel({ count, date, url });
+  const blob = await renderShareCardBlob({
+    model,
+    artSvg: currentCrispCharacter().art,
+    fonts: CARD_FONTS,
+  });
+  const file = new File([blob], model.filename, { type: 'image/png' });
+
+  if (cardShare?.url) URL.revokeObjectURL(cardShare.url);
+  cardShare = {
+    url: URL.createObjectURL(blob),
+    blob,
+    file,
+    text,
+    filename: model.filename,
+    canShare: canShareFiles(file),
+  };
+
+  els.shareCardImg.src = cardShare.url;
+  els.shareCardImg.alt = `今日脆响分享卡：今日捏碎 ${count} 只脆皮捏捏，${model.dateLong || date}`;
+  els.shareCardLead.textContent = `今日脆响 ${count} 只 · ${model.dateChip || model.dateLong}`;
+  els.shareCardAction.textContent = cardShare.canShare ? '分享这张卡片' : '下载分享卡';
+  els.shareCardHint.textContent = cardShare.canShare
+    ? '点一下，把这张脆响卡发给朋友；也可以长按图片保存。'
+    : '长按图片保存；或点下面的按钮下载。';
+  setShareView('card');
+  openDialog(els.shareDialog);
+  const body = els.shareDialog.querySelector('.sheet-body');
+  if (body) body.scrollTop = 0;
+}
+
 async function shareToday() {
   if (shareBusy) return;
   shareBusy = true;
   try {
     const url = shareUrl();
     const text = buildShareText(profile, { characterName: current.name, url });
+
+    if (isCrispyMode()) {
+      try {
+        await openShareCard(text);
+        return;
+      } catch {
+        // 画卡失败（极老的浏览器 / 内存不足）就退回原来的文字分享。
+      }
+    }
+
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     if (coarse && typeof navigator.share === 'function') {
       try {
@@ -1147,19 +1291,13 @@ async function shareToday() {
         if (error && error.name === 'AbortError') return;
       }
     }
-    let copied = false;
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      }
-    } catch { copied = false; }
-    if (!copied) copied = fallbackCopy(text);
+    const copied = await copyText(text);
     if (copied) {
       toast('分享文案已复制，去黏给朋友吧～');
       return;
     }
     els.shareText.value = text;
+    setShareView('text');
     openDialog(els.shareDialog);
     setTimeout(() => { try { els.shareText.focus(); els.shareText.select(); } catch { /* noop */ } }, 30);
   } finally {
@@ -1232,6 +1370,13 @@ function init() {
   els.helpOpen.addEventListener('click', () => openDialog(els.helpDialog));
   els.helpLink.addEventListener('click', () => openDialog(els.helpDialog));
   els.share.addEventListener('click', () => { shareToday().catch(() => toast('分享没成功，再试一次吧')); });
+  els.shareCardAction.addEventListener('click', () => {
+    shareCardAction().catch(() => toast('分享没成功，再试一次吧'));
+  });
+  els.shareCardCopy.addEventListener('click', () => {
+    copyCardText().catch(() => toast('没复制成功，长按上面的图片保存吧'));
+  });
+  els.shareDialog.addEventListener('close', releaseCardShare);
   wireDialog(els.helpDialog);
   wireDialog(els.shareDialog);
 
