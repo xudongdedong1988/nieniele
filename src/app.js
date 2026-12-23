@@ -639,6 +639,47 @@ function drawCrackLayer(level) {
   svg.append(group);
 }
 
+function spawnSugar(level, shattered = false) {
+  if (reducedMotion) return;
+  const layer = els.shard.getBoundingClientRect();
+  const matrix = els.squishy.querySelector('svg').getScreenCTM();
+  const origin = new DOMPoint(crispOrigin.x, crispOrigin.y).matrixTransform(matrix);
+  const count = shattered ? 54 : 8 + level * 4;
+  const colors = [...current.crust.slice(0, 3), '#FFF9DD'];
+  for (let i = 0; i < count; i++) {
+    const chip = document.createElement('span');
+    const kind = i % 6 === 0 ? 'star' : i % 6 < 3 ? 'dot' : 'crystal';
+    chip.className = `sugar-chip sugar-chip--${kind}`;
+    const angle = (i + Math.random()) * Math.PI * 2 / count;
+    const side = Math.cos(angle);
+    // 裂纹从指下冒糖屑，碎壳时则沿整圈糖壳向外飞。
+    const x = shattered ? 0.5 + side * 0.22 : (origin.x - layer.left) / layer.width;
+    const y = shattered ? 0.5 + Math.sin(angle) * 0.14 : (origin.y - layer.top) / layer.height;
+    const size = (7 + Math.random() * 10) * (kind === 'dot' ? 0.45 : 1);
+    chip.style.width = `${size}px`;
+    chip.style.color = colors[i % colors.length];
+    chip.style.left = `${x * 100}%`;
+    chip.style.top = `${y * 100}%`;
+    els.shard.append(chip);
+
+    const reach = shattered ? 0.26 : 0.15 + level * 0.05;
+    const dx = side * reach * (0.55 + Math.random() * 0.45);
+    const lift = 0.08 + Math.random() * reach - Math.sin(angle) * 0.09;
+    const spin = Math.random() * 720 - 360;
+    const pose = (t, height) =>
+      `translate(-50%, -50%) translate(${dx * t * layer.width}px, ${height * layer.height}px) rotate(${spin * t}deg)`;
+    const floor = 0.84 + Math.random() * 0.06 - y;
+    const flight = chip.animate([
+      { transform: pose(0, 0), easing: 'ease-out' },
+      { transform: pose(0.38, -lift), offset: 0.32, easing: 'ease-in' },
+      { transform: pose(0.8, floor), offset: 0.72, opacity: 1, easing: 'ease-out' },
+      { transform: pose(0.91, floor - lift * 0.32), offset: 0.86, easing: 'ease-in' },
+      { transform: pose(1, floor), opacity: 0 },
+    ], { duration: (shattered ? 800 : 560) + Math.random() * 260, fill: 'forwards' });
+    flight.onfinish = () => chip.remove();
+  }
+}
+
 function spawnCrispShards() {
   els.shard.replaceChildren();
   const crust = Array.isArray(current.crust) && current.crust.length >= 2
@@ -702,7 +743,7 @@ function shatterCrisp() {
   clearTimeout(crunchTimer);
   crunchTimer = setTimeout(() => els.stage.classList.remove('is-crunching'), 380);
   spawnCrispShards();
-  spawnBurst({ count: 16, spread: true });
+  spawnSugar(CRISP_MAX_LEVEL, true);
   spawnRise('咔嚓！', { left: 56, top: 22 });
   addCrispBreak(profile, current.id);
   persist();
@@ -801,7 +842,7 @@ function beginPress() {
       }
       lastPhrase = '';
       setReaction(`“${choosePhrase()}”`, { phrase: true, pop: true });
-      spawnBurst({ count: 2 });
+      spawnSugar(result.level);
       updateHint();
       return;
     }
@@ -922,6 +963,7 @@ function frame(now) {
     const result = addCrispPressure(crisp, crispFramePressure(rawDt, activePointers.size));
     if (result.newLevels.length && !result.justBroke) {
       for (const level of result.newLevels) drawCrackLayer(level);
+      spawnSugar(crisp.level);
       if (profile.sound) sound.crispTick(crisp.level);
       haptic('tick');
       updateHint();

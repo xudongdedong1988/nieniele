@@ -791,6 +791,7 @@ try {
   s = await snapshot();
   assert.equal(s.count, 0);
   assert.equal(s.crackLayers, 0, '第一下（20）还不到 25，不应出现裂纹');
+  assert.ok(await evaluate("document.querySelectorAll('.sugar-chip').length > 0"), '轻敲应冒糖屑');
   await tapCrisp();
   s = await snapshot();
   assert.equal(s.crackLayers, 1, '第二下应出现第 1 级裂纹');
@@ -840,6 +841,7 @@ try {
   await shot('desktop-crispy-core');
   s = await snapshot();
   assert.equal(s.count, 1, '捏软芯不增加脆响');
+  assert.equal(await evaluate("document.querySelectorAll('.sugar-chip').length"), 0, '糖屑应消失，软芯不再冒糖屑');
   assert.equal(s.core, true);
   assert.ok(s.sq > 0.12, `糖壳碎后软芯应可被捏：sq=${s.sq}`);
   const corePose = await pose();
@@ -1068,6 +1070,24 @@ try {
   await shot('mobile-390-crispy');
   note('390 脆皮手机视图', '手机切到脆皮捏捏：标题、糖壳卡、统计与舞台都在屏宽内，未有横向溢出');
 
+  const sugarCount = () => evaluate("document.querySelectorAll('.sugar-chip').length");
+  const mobileShell = await rectOf('#stage');
+  await touchStart([{ x: mobileShell.cx - 32, y: mobileShell.cy, id: 1 }]);
+  assert.ok(await waitFor(async () => (await snapshot()).crackLayers > 0));
+  const cracking = await sugarCount();
+  assert.ok(cracking > 0, '长按开裂应冒糖屑');
+  assert.ok(await waitFor(async () => (await snapshot()).core));
+  await touchEnd();
+  assert.ok(await sugarCount() > cracking, '碎壳时应比开裂时飞出更多糖屑');
+  await pause(180);
+  await shot('mobile-390-crispy-burst');
+  s = await snapshot();
+  assert.equal(s.sw, s.iw, '糖屑飞散时不能撑宽页面');
+  assert.equal(s.count, 1);
+  await evaluate("document.getElementById('recoat').click()");
+  assert.equal(await sugarCount(), 0, '重新裹壳立即清掉糖屑');
+  note('390 脆皮粒子', '单指长按开裂、碎壳时粒子增多，重新裹壳立即清理');
+
   // 手机上的分享卡预览：先在屏内看到图，再决定保存 / 分享
   await evaluate(`(() => { try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } catch {} })()`);
   await evaluate(`document.getElementById('share').click()`);
@@ -1175,6 +1195,7 @@ try {
   s = await snapshot();
   assert.equal(s.core, true);
   assert.equal(s.shards, 4, '减少动态效果时用 4 片静态糖壳代替飞散动画');
+  assert.equal(await sugarCount(), 0, '减少动态效果时不生成糖屑');
   assert.equal(await evaluate(`document.querySelectorAll('#fx-layer .fx-particle, #fx-layer .fx-rise').length`), 0, '减少动态效果不生成粒子');
   await shot('desktop-reduced-crispy');
   await mouseUp(rcCenter.cx, rcCenter.cy);

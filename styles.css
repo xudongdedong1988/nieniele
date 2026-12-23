@@ -343,6 +343,16 @@ button, input, textarea { font-family: inherit; }
 .crisp-crack--light { stroke: #FFF0C2; stroke-width: 1.6; opacity: 0.78; }
 .stage.is-crunching { animation: stage-crunch 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 .shard-layer { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: visible; }
+.sugar-chip { position: absolute; aspect-ratio: 1; background: currentColor; }
+.sugar-chip--dot { border-radius: 50%; }
+.sugar-chip--star {
+  background: white;
+  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
+}
+.sugar-chip--crystal {
+  clip-path: polygon(0 26%, 64% 0, 100% 60%, 38% 100%);
+  background: linear-gradient(105deg, #ffffffab, #ffffff52 50%, transparent 51%), currentColor;
+}
 .shell-shard {
   position: absolute; display: block; pointer-events: none; opacity: 0; will-change: transform, left, top;
   border-radius: 24% 62% 38% 58% / 52% 38% 58% 36%;
