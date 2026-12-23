@@ -758,6 +758,7 @@ try {
   assert.ok(cardZero.alt.includes('0 只'), `图片替代文字应包含 0 只：${cardZero.alt}`);
   assert.equal(cardZero.action, '下载分享卡', '没有文件分享能力时主按钮应是下载');
   assert.ok(cardZero.hint.includes('长按'), '应提示长按保存');
+  await pause(320); // 等 dialog-in 动画走完，截图才是稳定的
   await shot('desktop-share-card-zero');
 
   // 无系统分享能力：主按钮走下载，文件名带日期与 0 只
@@ -934,6 +935,7 @@ try {
   assert.ok(cardThree.alt.includes('3 只'), `图片替代文字应包含 3 只：${cardThree.alt}`);
   assert.equal(cardThree.action, '分享这张卡片', '有文件分享能力时主按钮应变成分享');
   assert.ok(cardThree.hint.includes('长按'));
+  await pause(320); // 等 dialog-in 动画走完，截图才是稳定的
   await shot('desktop-share-card');
   await evaluate(`document.getElementById('share-card-action').click()`);
   assert.ok(await waitFor(async () => !(await evaluate(`document.getElementById('share-dialog').open`)), 2000), '系统分享成功后应关闭分享卡');
@@ -1079,6 +1081,7 @@ try {
   assert.ok(mobileCard.sw <= mobileCard.iw, '打开分享卡后页面仍不应横向溢出');
   assert.ok(mobileCard.width > 200 && mobileCard.height > 250, `手机分享卡应有可读尺寸：${JSON.stringify(mobileCard)}`);
   assert.ok(mobileCard.top >= 0 && mobileCard.bottom <= mobileCard.vh, '手机首屏应完整看到分享卡');
+  await pause(320); // 等 dialog-in 动画走完，截图才是稳定的
   await shot('mobile-390-share-card');
   await pressEscape();
   assert.ok(await waitFor(async () => !(await evaluate(`document.getElementById('share-dialog').open`)), 1000), 'Esc 应关闭手机分享卡');
