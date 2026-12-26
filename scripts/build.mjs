@@ -13,6 +13,7 @@ const runtimeAssets = [
   'src/app.js',
   'src/core.js',
   'src/crispy-rules.js',
+  'src/crispy-fx.js',
   'src/crispy.js',
   'src/squish-physics.js',
   'src/sound.js',

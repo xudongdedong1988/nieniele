@@ -17,7 +17,7 @@ const read = (rel) => readFile(resolve(root, rel), 'utf8');
 
 const jsFiles = [
   'src/app.js', 'src/core.js', 'src/storage.js', 'src/squish-physics.js', 'src/sound.js', 'src/squishies.js',
-  'src/crispy.js', 'src/crispy-rules.js', 'src/haptics.js', 'src/share-card.js', 'scripts/make-og.mjs',
+  'src/crispy.js', 'src/crispy-rules.js', 'src/crispy-fx.js', 'src/haptics.js', 'src/share-card.js', 'scripts/make-og.mjs',
   'scripts/build.mjs', 'scripts/check.mjs', 'scripts/serve.mjs', 'scripts/deploy.mjs',
   'tests/support.mjs', 'tests/browser.mjs', 'tests/deployed.mjs', 'tests/anonymous.mjs',
 ];

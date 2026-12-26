@@ -1,7 +1,11 @@
 /**
- * 捏捏乐 v1.1 · 脆皮捏捏「糖壳桃桃」
+ * 捏捏乐 · 脆皮捏捏「糖壳桃桃」
  * 纯数据 ES module：浏览器与 Node 都可直接 import，无 DOM 依赖、无副作用。
  * 完整糖壳的 SVG 在此；碎裂后的软芯复用 src/squishies.js 里的 peach（coreId）。
+ *
+ * 结构顺序约定（供 app.js 叠动态裂纹）：
+ *   糖壳底色与釉面纹理 → 外轮廓 → [data-fissure-slot 裂纹插槽] → 冰糖簇 → 脸部。
+ * 这样裂纹被 clipPath 收在桃形内、压在糖壳表面，却不会盖住眼睛嘴巴和大糖晶。
  */
 
 export const CRISPY_DEFAULT_ID = 'sugar-peach';
@@ -13,7 +17,6 @@ const SUGAR_PEACH_BODY =
   'C 153 277 167 277 176 270 C 223 240 260 196 268 150 C 276 108 268 70 234 60 ' +
   'C 209 52 177 66 160 96 Z';
 
-/* 与现有五只完全同一套脸部比例：双 eye、双 blush、rest / o 两张嘴。 */
 function face(cx, cy, blush = '#FF6C76') {
   const ll = cx - 37;
   const rr = cx + 37;
@@ -43,60 +46,88 @@ function face(cx, cy, blush = '#FF6C76') {
       <ellipse class="sq-blush sq-blush--left" cx="${bl}" cy="${by}" rx="19.5" ry="10.5" transform="rotate(-8 ${bl} ${by})" fill="${blush}" opacity=".44" stroke="none"/>
       <ellipse class="sq-blush sq-blush--right" cx="${br}" cy="${by}" rx="19.5" ry="10.5" transform="rotate(8 ${br} ${by})" fill="${blush}" opacity=".44" stroke="none"/>
       <path class="sq-mouth sq-mouth--rest" d="M ${cx - 12} ${cy + 17} Q ${cx} ${cy + 29} ${cx + 12} ${cy + 17}" fill="none" stroke="${INK}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="sq-mouth sq-mouth--strain" d="M ${cx - 12} ${cy + 20} Q ${cx - 6} ${cy + 14} ${cx} ${cy + 19} Q ${cx + 6} ${cy + 24} ${cx + 12} ${cy + 18}" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
       <path class="sq-mouth sq-mouth--o" d="${oMouth}" fill="url(#sugar-peach-mouth-grad)" stroke="${INK}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
     </g>`;
 }
 
-/* 四角星点：与软捏捏同一支“糖霜闪光”。 */
 function sparkle(x, y, r, fill, opacity = 1) {
   return `<path d="M ${x} ${y - r} Q ${x} ${y} ${x + r} ${y} Q ${x} ${y} ${x} ${y + r} Q ${x} ${y} ${x - r} ${y} Q ${x} ${y} ${x} ${y - r} Z" fill="${fill}" opacity="${opacity}" stroke="none"/>`;
 }
 
-/* 糖晶：带三个折面的小冰糖块，比软捏捏的星点更有“硬”的棱角。 */
+/* 多面体冰糖簇：带釉面投影、浅棕切面线与白色折光面，减少“贴纸感”。 */
 function crystal(x, y, s = 1, rot = 0) {
-  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" stroke="#4A342E" stroke-width="3.4" stroke-linejoin="round">
-      <path d="M 0 -18 L 14 -5 L 8 14 L -11 9 L -15 -4 Z" fill="url(#sugar-peach-crystal-grad)"/>
-      <path d="M 0 -18 L 2 -4 L -15 -4 Z" fill="#FFFFFF" opacity=".55" stroke="none"/>
-      <path d="M 2 -4 L 14 -5 L 8 14 Z" fill="#F6B63F" opacity=".55" stroke="none"/>
-      <path d="M 0 -18 L 2 -4 L 8 14 M 2 -4 L -11 9" fill="none" stroke="#A76622" stroke-width="1.8" opacity=".65"/>
-      <circle cx="-5" cy="-4" r="1.8" fill="#FFFFFF" stroke="none"/>
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+      <ellipse cx="3" cy="10" rx="18" ry="9" fill="#8E3F0C" opacity=".22" stroke="none"/>
+      <g stroke="#5C3619" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M -4 -20 L 14 -12 L 17 6 L 3 17 L -15 10 L -19 -5 Z" fill="url(#sugar-peach-crystal-grad)" fill-opacity=".95"/>
+        <path d="M -4 -20 L 2 -5 L -19 -5 Z" fill="#FFFFFF" opacity=".86" stroke="none"/>
+        <path d="M -4 -20 L 14 -12 L 2 -5 Z" fill="#FFF9DF" opacity=".95" stroke="none"/>
+        <path d="M 2 -5 L 14 -12 L 17 6 L 3 17 Z" fill="#F2B443" opacity=".42" stroke="none"/>
+        <path d="M -4 -20 L 2 -5 L 3 17 M 2 -5 L -15 10 M 2 -5 L -19 -5" fill="none" stroke="#B97524" stroke-width="1.2" opacity=".68"/>
+        <path d="M -11 -9 L -4 -14" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity=".96"/>
+      </g>
     </g>`;
 }
 
-/* 零星糖晶碎粒（无描边，小颗粒）。 */
-function sugarBit(x, y, r, rot, fill = '#FFF7D6', opacity = 0.9) {
+function sugarBit(x, y, r, rot, fill = '#FFF7D6', opacity = 0.86) {
   return `<path d="M ${x} ${y - r} L ${x + r * 0.62} ${y - r * 0.14} L ${x + r * 0.15} ${y + r} L ${x - r * 0.7} ${y + r * 0.28} L ${x - r * 0.8} ${y - r * 0.52} Z" fill="${fill}" opacity="${opacity}" stroke="none" transform="rotate(${rot} ${x} ${y})"/>`;
+}
+
+/* 煮焦糖釉面里困住的小糖泡：琥珀色外圈 + 左上高光点。 */
+function sugarBubble(x, y, r, opacity = 0.5) {
+  return `<g transform="translate(${x} ${y})" opacity="${opacity}" stroke="none">
+      <circle r="${r}" fill="#B85C10" opacity=".34"/>
+      <circle r="${Math.max(0.8, r - 0.7).toFixed(2)}" fill="#FFD97A" opacity=".28"/>
+      <circle cx="${(-r * 0.32).toFixed(2)}" cy="${(-r * 0.32).toFixed(2)}" r="${Math.max(0.65, r * 0.32).toFixed(2)}" fill="#FFFBEF" opacity=".9"/>
+    </g>`;
 }
 
 const SUGAR_PEACH_ART = `
 <svg class="squishy-art crispy-art" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <defs>
-    <radialGradient id="sugar-peach-shell-grad" cx="34%" cy="22%" r="90%">
-      <stop offset="0" stop-color="#FFF7D1"/>
-      <stop offset="0.24" stop-color="#FFE594"/>
-      <stop offset="0.5" stop-color="#FBC14E"/>
-      <stop offset="0.74" stop-color="#E89728"/>
-      <stop offset="1" stop-color="#BF6514"/>
+    <radialGradient id="sugar-peach-shell-grad" cx="31%" cy="19%" r="92%">
+      <stop offset="0" stop-color="#FFF3BC"/>
+      <stop offset="0.18" stop-color="#FFE07A"/>
+      <stop offset="0.42" stop-color="#FBB83C"/>
+      <stop offset="0.68" stop-color="#EA8E1F"/>
+      <stop offset="0.88" stop-color="#CA6C13"/>
+      <stop offset="1" stop-color="#A64B0B"/>
+    </radialGradient>
+    <radialGradient id="sugar-peach-core-glow" cx="57%" cy="47%" r="46%">
+      <stop offset="0" stop-color="#FF8D72" stop-opacity=".34"/>
+      <stop offset="0.52" stop-color="#FFA757" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#FFB347" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="sugar-peach-rim-grad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFEFB8"/>
-      <stop offset="0.4" stop-color="#DB8E26"/>
-      <stop offset="1" stop-color="#7E3B0D"/>
+      <stop offset="0" stop-color="#FFF3C4"/>
+      <stop offset="0.38" stop-color="#EB9D2C"/>
+      <stop offset="1" stop-color="#753007"/>
     </linearGradient>
     <radialGradient id="sugar-peach-shade-grad" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#9A460B" stop-opacity=".5"/>
-      <stop offset="0.55" stop-color="#9A460B" stop-opacity=".25"/>
+      <stop offset="0" stop-color="#8E3B07" stop-opacity=".56"/>
+      <stop offset="0.58" stop-color="#9A460B" stop-opacity=".26"/>
       <stop offset="1" stop-color="#9A460B" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="sugar-peach-dimple-grad" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#983D06" stop-opacity=".34"/>
+      <stop offset="0.5" stop-color="#A64B0B" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#A64B0B" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="sugar-peach-burn-grad" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#8E3F0C" stop-opacity=".5"/>
+      <stop offset="0" stop-color="#863808" stop-opacity=".5"/>
       <stop offset="0.6" stop-color="#8E3F0C" stop-opacity=".24"/>
       <stop offset="1" stop-color="#8E3F0C" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="sugar-peach-spec-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".98"/>
+      <stop offset="0.65" stop-color="#FFFFFF" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#FFF9E2" stop-opacity=".55"/>
+    </linearGradient>
     <linearGradient id="sugar-peach-crystal-grad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.55" stop-color="#FFF3BD"/>
-      <stop offset="1" stop-color="#FFD158"/>
+      <stop offset="0.48" stop-color="#FFF4C4"/>
+      <stop offset="1" stop-color="#F8C653"/>
     </linearGradient>
     <linearGradient id="sugar-peach-leaf-grad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#EEF6B6"/>
@@ -127,57 +158,81 @@ const SUGAR_PEACH_ART = `
 
     <path d="${SUGAR_PEACH_BODY}" fill="url(#sugar-peach-shell-grad)" stroke="none"/>
     <g clip-path="url(#sugar-peach-body-clip)" stroke="none">
-      <path d="${SUGAR_PEACH_BODY}" fill="none" stroke="url(#sugar-peach-rim-grad)" stroke-width="17"/>
-      <ellipse cx="211" cy="228" rx="70" ry="50" transform="rotate(-30 211 228)" fill="url(#sugar-peach-shade-grad)"/>
-      <ellipse cx="242" cy="187" rx="17" ry="28" transform="rotate(18 242 187)" fill="url(#sugar-peach-burn-grad)"/>
-      <ellipse cx="100" cy="232" rx="22" ry="20" fill="url(#sugar-peach-burn-grad)" opacity=".7"/>
-      <ellipse cx="235" cy="212" rx="5.2" ry="3.2" transform="rotate(24 235 212)" fill="#A44E10" opacity=".32"/>
-      <ellipse cx="110" cy="242" rx="5.6" ry="3.2" transform="rotate(-20 110 242)" fill="#A44E10" opacity=".3"/>
-      <ellipse cx="197" cy="257" rx="4.2" ry="2.4" transform="rotate(10 197 257)" fill="#A44E10" opacity=".3"/>
+      <path d="${SUGAR_PEACH_BODY}" fill="none" stroke="url(#sugar-peach-rim-grad)" stroke-width="15"/>
+      <ellipse cx="182" cy="160" rx="92" ry="84" fill="url(#sugar-peach-core-glow)"/>
+      <ellipse cx="214" cy="228" rx="74" ry="54" transform="rotate(-30 214 228)" fill="url(#sugar-peach-shade-grad)"/>
+      <ellipse cx="243" cy="185" rx="17" ry="29" transform="rotate(18 243 185)" fill="url(#sugar-peach-burn-grad)"/>
+      <ellipse cx="99" cy="234" rx="23" ry="20" fill="url(#sugar-peach-burn-grad)" opacity=".72"/>
+      <ellipse cx="196" cy="255" rx="17" ry="10" transform="rotate(-12 196 255)" fill="url(#sugar-peach-burn-grad)" opacity=".45"/>
 
-      <path d="M 60 137 C 66 106 82 84 102 68" fill="none" stroke="#FFF7C9" stroke-width="4" opacity=".55"/>
+      <!-- 底部透光焦糖果冻的聚光色带与右下反光边：硬糖壳的“厚度”线索 -->
+      <path d="M 92 238 C 122 262 158 272 190 256 C 211 246 232 224 244 202" fill="none" stroke="#FFE58A" stroke-width="8" opacity=".34"/>
+      <path d="M 255 126 C 260 154 248 191 224 220" fill="none" stroke="#FFD56B" stroke-width="3" opacity=".42"/>
+      <path d="M 63 136 C 70 184 104 230 150 260" fill="none" stroke="#FFF2B8" stroke-width="3.2" opacity=".62"/>
 
-      <path class="sq-gloss" d="M 84 112 C 92 92 110 77 131 69 C 136 67 139 71 135 78 C 122 92 108 105 98 122 C 93 131 82 125 84 112 Z" fill="#FFFFFF" opacity=".78"/>
-      <path class="sq-gloss" d="M 104 130 C 111 120 119 112 128 104 C 131 101 134 104 132 108 C 124 122 116 134 108 146 C 104 152 99 138 104 130 Z" fill="#FFFFFF" opacity=".55"/>
-      <circle cx="80" cy="128" r="4" fill="#FFFFFF" opacity=".8"/>
+      <!-- 未破糖壳自带的极浅冰花釉纹，低对比，给动态深色裂纹让位 -->
+      <path d="M 188 111 C 198 120 204 131 207 142 M 207 142 L 216 146" fill="none" stroke="#B86414" stroke-width="1.3" opacity=".2"/>
+      <path d="M 104 198 C 113 205 120 213 124 222 M 116 209 L 109 216" fill="none" stroke="#B86414" stroke-width="1.2" opacity=".18"/>
+      <path d="M 218 176 C 226 181 231 188 233 196" fill="none" stroke="#FFF4C6" stroke-width="1.4" opacity=".26"/>
 
-      <path d="M 185 105 C 196 115 205 127 211 141" fill="none" stroke="#FFF4C0" stroke-width="2.4" opacity=".45"/>
-      <path d="M 210 139 C 214 146 214 153 211 160" fill="none" stroke="#FFF4C0" stroke-width="2" opacity=".38"/>
-      <path d="M 204 126 C 211 126 217 128 223 133" fill="none" stroke="#FFF4C0" stroke-width="2" opacity=".35"/>
+      <!-- 锐利玻璃感主高光（双窗格折光）+ 右缘反光亮线 -->
+      <path class="sq-gloss" d="M 76 128 C 82 100 101 79 125 68 C 132 65 136 70 132 76 C 112 90 97 107 90 131 C 87 141 74 139 76 128 Z" fill="url(#sugar-peach-spec-grad)"/>
+      <path class="sq-gloss" d="M 97 143 C 103 129 113 117 124 108 C 128 105 131 109 128 113 C 118 124 111 135 106 146 C 103 152 94 149 97 143 Z" fill="#FFFFFF" opacity=".72"/>
+      <ellipse cx="79" cy="143" rx="4.6" ry="2.7" transform="rotate(-52 79 143)" fill="#FFFFFF" opacity=".95"/>
+      <circle cx="135" cy="73" r="2.3" fill="#FFFFFF" opacity=".96"/>
+      <path d="M 247 111 C 253 126 254 143 250 157" fill="none" stroke="#FFF9DE" stroke-width="3" opacity=".5" stroke-linecap="round"/>
 
-      ${sugarBit(202, 104, 4, 15)}
-      ${sugarBit(228, 173, 3.4, -20)}
-      ${sugarBit(103, 232, 4.2, 20)}
-      ${sugarBit(203, 251, 3.6, -10)}
-      ${sugarBit(64, 164, 3.2, -30)}
-      ${sugarBit(243, 158, 3.2, 25)}
-      ${sugarBit(176, 233, 3.4, 30)}
-      ${sugarBit(87, 174, 3.2, 18)}
+      <!-- 焦糖小糖泡 -->
+      ${sugarBubble(207, 98, 3.1, 0.62)}
+      ${sugarBubble(217, 119, 2.1, 0.55)}
+      ${sugarBubble(232, 168, 2.7, 0.52)}
+      ${sugarBubble(214, 190, 2.2, 0.48)}
+      ${sugarBubble(193, 213, 2.9, 0.5)}
+      ${sugarBubble(116, 226, 2.4, 0.45)}
+      ${sugarBubble(89, 196, 2.6, 0.48)}
+      ${sugarBubble(68, 172, 2.2, 0.52)}
+      ${sugarBubble(91, 151, 1.9, 0.44)}
+      ${sugarBubble(183, 139, 2.1, 0.38)}
+      ${sugarBubble(199, 157, 1.7, 0.38)}
+      ${sugarBubble(152, 126, 2.2, 0.36)}
+      ${sugarBubble(232, 214, 1.8, 0.42)}
+      ${sugarBubble(146, 241, 2.1, 0.44)}
+
+      <!-- 釉面细糖晶颗粒（避开双眼正中心） -->
+      ${sugarBit(200, 91, 3.5, 15, '#FFF9DF', 0.85)}
+      ${sugarBit(226, 183, 3, -20, '#FFF4C8', 0.78)}
+      ${sugarBit(104, 224, 3.6, 20, '#FFF7D6', 0.8)}
+      ${sugarBit(205, 246, 3.2, -10, '#FFF2C0', 0.78)}
+      ${sugarBit(64, 161, 2.8, -30, '#FFF7D6', 0.82)}
+      ${sugarBit(243, 150, 2.7, 25, '#FFF7D6', 0.8)}
+      ${sugarBit(177, 229, 2.9, 30, '#FFF7D6', 0.76)}
     </g>
     <path d="${SUGAR_PEACH_BODY}" fill="none"/>
-    <path d="M 155 99 C 152 109 148 116 142 122" fill="none" stroke="#8A4512" stroke-width="3.4" opacity=".55"/>
-    <path d="M 165 99 C 168 109 172 116 178 122" fill="none" stroke="#8A4512" stroke-width="3.4" opacity=".55"/>
+    <path d="M 155 99 C 152 109 148 116 142 122" fill="none" stroke="#8A4512" stroke-width="3.2" opacity=".55"/>
+    <path d="M 165 99 C 168 109 172 116 178 122" fill="none" stroke="#8A4512" stroke-width="3.2" opacity=".55"/>
 
-    ${crystal(233, 112, 1, -8)}
-    ${crystal(252, 130, 0.62, 14)}
-    ${crystal(71, 152, 0.82, -18)}
-    ${crystal(158, 247, 0.78, 12)}
-    ${crystal(185, 240, 0.46, -30)}
+    <!-- 动态裂纹插槽：位于外壳高光之上、冰糖簇和脸部之下 -->
+    <g class="shell-fissure-slot" data-fissure-slot="1" stroke="none"></g>
+
+    ${crystal(228, 109, 0.94, -10)}
+    ${crystal(249, 126, 0.5, 16)}
+    ${crystal(71, 155, 0.76, -18)}
+    ${crystal(160, 248, 0.68, 12)}
+    ${crystal(182, 241, 0.4, -28)}
 
     ${face(160, 176)}
 
-    ${sparkle(51, 70, 8.5, '#FFE49A')}
-    ${sparkle(252, 59, 7, '#FFFFFF')}
-    ${sparkle(259, 211, 6.5, '#FFF2B8')}
-    ${sparkle(55, 217, 5, '#FFEFC0')}
-    <circle cx="268" cy="96" r="2.6" fill="#FFE49A" stroke="none"/>
-    <circle cx="48" cy="116" r="2.2" fill="#FFFFFF" stroke="none"/>
-    <circle cx="272" cy="174" r="2.2" fill="#FFF2B8" stroke="none"/>
+    <g class="strain-drop" opacity="0" transform="translate(206 130)" stroke="#8A4A12" stroke-width="2">
+      <path d="M 0 -9 C 4 -3 6 1 6 4 A 6 6 0 1 1 -6 4 C -6 1 -4 -3 0 -9 Z" fill="#FFF2BE"/>
+      <circle cx="-2" cy="4" r="1.7" fill="#FFFFFF" stroke="none"/>
+    </g>
 
-    ${sugarBit(47, 185, 4.4, -18, '#FFE8A0', 0.9)}
-    ${sugarBit(266, 229, 4.6, 22, '#FFF0B8', 0.9)}
-    ${sugarBit(234, 269, 3.6, -20, '#FFD574', 0.9)}
-    ${sugarBit(68, 249, 3.4, 28, '#FFE8A0', 0.85)}
+    ${sparkle(50, 69, 7.5, '#FFE49A')}
+    ${sparkle(251, 56, 7.5, '#FFFFFF')}
+    ${sparkle(266, 207, 5.5, '#FFF2B8', 0.85)}
+    ${sugarBit(47, 186, 3.8, -18, '#FFE8A0', 0.88)}
+    ${sugarBit(267, 229, 4, 22, '#FFF0B8', 0.88)}
+    ${sugarBit(68, 250, 3, 28, '#FFE8A0', 0.8)}
   </g>
 </svg>`.trim();
 

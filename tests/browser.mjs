@@ -27,6 +27,8 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const chromeArgs = (p, dir) => [
   '--headless=new', '--no-first-run', '--disable-background-networking', '--disable-default-apps',
   '--disable-gpu', '--hide-scrollbars', '--mute-audio', `--remote-debugging-port=${p}`,
+  // 外层沙箱 / Docker 容器会拦截 Chrome 自身 sandbox 时，显式设 CHROME_NO_SANDBOX=1 才追加。
+  ...(process.env.CHROME_NO_SANDBOX === '1' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
   `--user-data-dir=${dir}`, 'about:blank',
 ];
 let chromeProcess = spawn(chrome, chromeArgs(port, profile), { stdio: 'ignore' });
@@ -190,6 +192,10 @@ async function snapshot() {
       squadCount: document.querySelectorAll('.squad-btn').length, shareCta: q('share-cta').textContent,
       modeSoftPressed: q('mode-soft').getAttribute('aria-pressed'), modeCrispyPressed: q('mode-crispy').getAttribute('aria-pressed'),
       meterHidden: q('meter').hidden,
+      gaugeHidden: q('crisp-gauge') ? q('crisp-gauge').hidden : true,
+      pressureNow: q('crisp-gauge') ? Number(q('crisp-gauge').getAttribute('aria-valuenow')) : 0,
+      remnants: document.querySelectorAll('.shell-remnant').length,
+      straining: q('squishy').classList.contains('is-straining'),
       rest: (() => {
         const el = q('squishy');
         if (el.classList.contains('is-squeezing')) return false;
@@ -639,6 +645,40 @@ try {
   assert.equal(s.total, totalAtEnd + 1);
   note('按本机日期跨日', '伪造昨日存档后重新载入：今日 0、累计不变、满格状态清除；再捏一下写回今天');
 
+  /* 11b. 脆皮跨日（浏览器）：今日脆响归零、累计脆响保留、软数据互不串 */
+  await evaluate(`(() => {
+    const p = JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)}));
+    p.mode = 'crispy';
+    p.crispy.daily = { date: '2020-01-01', count: 5 };
+    p.crispy.total = 9;
+    p.crispy.byCharacter = { 'sugar-peach': 9 };
+    localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, JSON.stringify(p));
+  })()`);
+  await navigate();
+  s = await snapshot();
+  assert.equal(s.mode, 'crispy');
+  assert.equal(s.todayHeading, '今日脆响');
+  assert.equal(s.count, 0, '脆皮跨日今日脆响应归零');
+  assert.equal(s.total, 9, '脆皮跨日累计脆响应保留 9');
+  const softCountDuringCrispCross = s.stored.daily.count;
+  await clickSelector('#mode-soft'); // setMode 内会 persist，把 normalize 后的日期写回 localStorage
+  assert.ok(await waitFor(async () => (await snapshot()).mode === 'soft', 2000));
+  s = await snapshot();
+  assert.equal(s.stored.crispy.daily.date, dateKey(), '落盘后脆皮今日日期写回今天');
+  assert.equal(s.stored.crispy.daily.count, 0);
+  assert.equal(s.stored.crispy.total, 9);
+  assert.equal(s.stored.daily.count, softCountDuringCrispCross, '脆皮跨日不改软模式今日次数');
+  assert.equal(s.stored.daily.date, dateKey());
+  // 把本节测试伪造的累计脆响清零，恢复后续第 14 节“从 0 只开始”的起点。
+  await evaluate(`(() => {
+    const p = JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)}));
+    p.crispy.total = 0;
+    p.crispy.byCharacter = { 'sugar-peach': 0 };
+    localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, JSON.stringify(p));
+  })()`);
+  await navigate(); // 同步清空页面内存里的 profile.crispy.total，避免后续 persist 写回 9
+  note('脆皮跨日（浏览器）', '伪造昨日脆皮存档：载入今日脆响 0、累计 9 保留；落盘后日期写回今天，软计数不动');
+
   /* ---------------- 12. 帮助原生对话框 ---------------- */
   await clickSelector('#help-open');
   await pause(100);
@@ -791,7 +831,7 @@ try {
   s = await snapshot();
   assert.equal(s.count, 0);
   assert.equal(s.crackLayers, 0, '第一下（20）还不到 25，不应出现裂纹');
-  assert.ok(await evaluate("document.querySelectorAll('.sugar-chip').length > 0"), '轻敲应冒糖屑');
+  assert.ok(await evaluate("document.querySelectorAll('.crisp-chip--star').length > 0"), '轻敲应冒糖屑');
   await tapCrisp();
   s = await snapshot();
   assert.equal(s.crackLayers, 1, '第二下应出现第 1 级裂纹');
@@ -841,7 +881,7 @@ try {
   await shot('desktop-crispy-core');
   s = await snapshot();
   assert.equal(s.count, 1, '捏软芯不增加脆响');
-  assert.equal(await evaluate("document.querySelectorAll('.sugar-chip').length"), 0, '糖屑应消失，软芯不再冒糖屑');
+  assert.equal(await evaluate("document.querySelectorAll('.crisp-chip--star').length"), 0, '糖屑应消失，软芯不再冒糖屑');
   assert.equal(s.core, true);
   assert.ok(s.sq > 0.12, `糖壳碎后软芯应可被捏：sq=${s.sq}`);
   const corePose = await pose();
@@ -991,6 +1031,245 @@ try {
   assert.equal(s.modeCrispyPressed, 'false');
   note('切回捏捏乐', '五只软捏捏、主题、统计和上次选的角色全部原样回来；软/脆的今日与累计互不混');
 
+  /* ---------------- 14d–14g. 脆皮深度视觉与手感验收（测完恢复 localStorage，不影响后续 3 只分享卡/震动） ---------------- */
+  const savedRawProfile = await evaluate(`localStorage.getItem(${JSON.stringify(STORAGE_KEY)})`);
+  const freshCrispyClean = async () => {
+    await evaluate(`(() => {
+      const cur = JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)}) || '{}');
+      cur.mode = 'crispy';
+      cur.sound = false;
+      localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, JSON.stringify(cur));
+    })()`);
+    await navigate();
+    await settle(6000);
+  };
+
+  try {
+    // 14d. 5 个不同触点（左肩/右颊/中心/左下/下巴上方）：双击到第 1 级裂纹后校验 CTM 原点、裁剪、图层顺序与壳压条
+    const ctmPoints = [
+      [106, 118], [218, 132], [160, 164], [108, 198], [166, 226],
+    ];
+    const ctmErrors = [];
+    for (const [tx, ty] of ctmPoints) {
+      await freshCrispyClean();
+      // 两次快速点按（每下 +20，第二次跨过 25 出第 1 级裂纹），第二次点击位置即第 1 级裂纹原点。
+      const tapSvgPoint = async (x, y) => {
+        const p = await evaluate(`(() => { const s = document.querySelector('#squishy svg'); const q = s.createSVGPoint(); q.x = ${x}; q.y = ${y}; const r = q.matrixTransform(s.getScreenCTM()); return { x: r.x, y: r.y }; })()`);
+        await mouseDown(p.x, p.y);
+        await mouseUp(p.x, p.y);
+      };
+      await tapSvgPoint(tx, ty);
+      await pause(45);
+      await tapSvgPoint(tx, ty);
+      await settle(6000);
+      const info = await evaluate(`(() => {
+        const g = document.querySelector('.crisp-cracks[data-level="1"]');
+        const face = document.querySelector('.sq-face');
+        const crack = document.querySelector('.crisp-cracks .crisp-crack');
+        const gauge = document.getElementById('crisp-gauge');
+        return {
+          layers: document.querySelectorAll('.crisp-cracks').length,
+          ox: g ? Number(g.dataset.originX) : NaN,
+          oy: g ? Number(g.dataset.originY) : NaN,
+          clip: g ? g.getAttribute('clip-path') : '',
+          faceAfterCrack: g && face ? Boolean(g.compareDocumentPosition(face) & Node.DOCUMENT_POSITION_FOLLOWING) : false,
+          crackFill: crack ? getComputedStyle(crack).fill : 'none',
+          crackDash: crack ? getComputedStyle(crack).strokeDasharray : '',
+          ribbonClosed: crack ? (crack.getAttribute('d').endsWith('Z')) : false,
+          gaugeNow: Number(gauge.getAttribute('aria-valuenow')),
+          gaugeText: gauge.getAttribute('aria-valuetext'),
+          secondary: document.getElementById('sticker-secondary').textContent,
+        };
+      })()`);
+      assert.ok(info.layers >= 1, `触点 (${tx},${ty}) 双击后应有裂纹层`);
+      const err = Math.hypot(info.ox - tx, info.oy - ty);
+      ctmErrors.push(err);
+      assert.ok(err <= 6, `CTM 原点误差应 ≤6 SVG 单位，实测 (${tx},${ty})→(${info.ox},${info.oy}) 误差 ${err.toFixed(2)}`);
+      assert.ok(info.clip.includes('sugar-peach-body-clip'), '裂纹层必须裁剪到糖壳轮廓');
+      assert.equal(info.faceAfterCrack, true, '裂纹层在 DOM 中位于脸部之前（脸部不被裂纹压黑）');
+      assert.notEqual(info.crackFill, 'none', '裂纹用实心多边形填充，不再依赖 stroke-dasharray 重绘');
+      assert.equal(info.crackDash, 'none', '裂纹不设置 stroke-dasharray，规避按住时每帧改父 transform 导致的重绘失效');
+      assert.equal(info.ribbonClosed, true);
+      assert.ok(info.gaugeNow >= 25, `压力条 aria-valuenow 应反映累积压力 ≥25，实测 ${info.gaugeNow}`);
+      assert.ok(info.gaugeText.includes(String(info.gaugeNow)), '壳压条 aria-valuetext 同步');
+      assert.equal(info.secondary, info.gaugeNow >= 75 ? '快碎啦' : '咔咔裂');
+    }
+    note('裂纹触点精度与图层契约', `5 个非中心触点 CTM 原点最大误差 ${Math.max(...ctmErrors).toFixed(2)} SVG 单位；实心收尖 ribbon 无 dash 动画、桃形裁剪、不压脸、壳压条与副贴纸同步`);
+
+    // 14e. 像素级裂纹可见性（全部在松手静止、transform 精确的零变换姿态拍摄，排除形变与表情干扰）
+    await freshCrispyClean();
+    // 先关闭呼吸动画并等一帧稳定，再算静态 ROI：避免 ±1.2% 呼吸缩放把眼睛边缘平移出固定截图框。
+    await evaluate(`document.querySelector('.squishy-art').style.animation = 'none'`);
+    await pause(90);
+    const roiBefore = await evaluate(`(() => {
+      const svg = document.querySelector('#squishy svg');
+      const p = svg.createSVGPoint(); p.x = 108; p.y = 116;
+      const o = p.matrixTransform(svg.getScreenCTM());
+      return { x: o.x - 68, y: o.y - 56, width: 136, height: 124 };
+    })()`);
+    const baseShotData = (await call('Page.captureScreenshot', { format: 'png', clip: { ...roiBefore, scale: 1 } })).data;
+    // 逐像素与同一基准图比对亮度下降（ΔL ≥ 0.06）：细收尖裂纹的抗锯齿边缘也能计入，静态眼睛/外壳亮度不变自然为 0。
+    // 实测参考：1 级约 1200px、2 级约 3200px、3 级约 5100px。
+    const countAddedDark = async () => {
+      const curData = (await call('Page.captureScreenshot', { format: 'png', clip: { ...roiBefore, scale: 1 } })).data;
+      return evaluate(`(async () => {
+        const load = (s) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:image/png;base64,' + s; });
+        const [a, b] = await Promise.all([load(${JSON.stringify(baseShotData)}), load(${JSON.stringify(curData)})]);
+        const cv = document.createElement('canvas'); cv.width = a.width; cv.height = a.height;
+        const cx = cv.getContext('2d');
+        cx.drawImage(a, 0, 0); const da = cx.getImageData(0, 0, cv.width, cv.height).data;
+        cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(b, 0, 0); const db = cx.getImageData(0, 0, cv.width, cv.height).data;
+        const lum = (d, i) => (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+        let added = 0;
+        for (let i = 0; i < da.length; i += 4) if (lum(da, i) - lum(db, i) >= 0.06) added++;
+        return added;
+      })()`);
+    };
+    const crispyCountBeforeTaps = (await snapshot()).count;
+    // 直接在这一干净页面点左肩附近 2 下到第 1 级；再 2 下到第 3 级（与上方 tapCrisp 同一节奏）。
+    const clickClient = async (x, y) => { await mouseDown(x, y); await mouseUp(x, y); await pause(70); };
+    const lobeClient = await evaluate(`(() => { const s = document.querySelector('#squishy svg'); const q = s.createSVGPoint(); q.x = 108; q.y = 116; const r = q.matrixTransform(s.getScreenCTM()); return { x: r.x, y: r.y }; })()`);
+    await clickClient(lobeClient.x, lobeClient.y);
+    await clickClient(lobeClient.x, lobeClient.y);
+    await settle(6000);
+    const darkL1 = await countAddedDark();
+    await clickClient(lobeClient.x + 10, lobeClient.y + 8);
+    await settle(6000);
+    const darkL2 = await countAddedDark();
+    await clickClient(lobeClient.x + 18, lobeClient.y + 14);
+    await settle(6000);
+    const sL3 = await snapshot();
+    const darkL3 = await countAddedDark();
+    assert.equal(sL3.crackLayers, 3, `4 次连点应恰好形成 3 级裂纹，实测 ${sL3.crackLayers}`);
+    assert.equal(sL3.count, crispyCountBeforeTaps, '三级裂纹未碎前今日脆响不变');
+    assert.ok(darkL1 >= 600, `第 1 级裂纹屏幕上亮度下降像素应 ≥600，实测 ${darkL1}`);
+    assert.ok(darkL2 > darkL1 && darkL3 >= 2000 && darkL3 > darkL2, `裂纹亮度下降像素应逐级净增，实测 ${darkL1} → ${darkL2} → ${darkL3}`);
+    await shot('desktop-crispy-r2-crack3-detail');
+    note('裂纹像素级可见性', `静止同姿态 ROI 亮度下降（ΔL≥0.06）像素实测 1 级 ${darkL1} → 2 级 ${darkL2} → 3 级 ${darkL3}，逐级净增；真实截图像素验证而非只数 DOM`);
+
+    // 14f. 按住壳压单调增长、20% 压力立即吃力表情、松手表情恢复但壳压保留；碎后残壳 + 凹痕留存 + 震落残壳 + R 重裹
+    await freshCrispyClean();
+    const centerPx = await rectOf('#stage');
+    await mouseDown(centerPx.cx, centerPx.cy);
+    const sPressEarly = await snapshot();
+    assert.equal(sPressEarly.straining, true, '按下后压力约 20% 即应进入吃力表情（不再等到 63.6%）');
+    await pause(260);
+    const pMid = (await snapshot()).pressureNow;
+    await pause(200);
+    const pLater = (await snapshot()).pressureNow;
+    assert.ok(pLater > pMid && pMid >= 20, `按住时壳压单调增长：pMid=${pMid} → pLater=${pLater}`);
+    await mouseUp(centerPx.cx, centerPx.cy);
+    const releasedPressure = (await snapshot()).pressureNow;
+    assert.ok(releasedPressure >= pLater);
+    await pause(160);
+    const sRelax = await snapshot();
+    assert.equal(sRelax.straining, false, '松手后吃力表情恢复');
+    assert.equal(sRelax.pressureNow, releasedPressure, '糖壳裂纹/损伤压力保留，不随松手清零');
+    assert.equal(sRelax.gaugeHidden, false);
+    assert.equal(sRelax.meterHidden, true, '原今日进度条 #meter 在脆皮模式仍保持隐藏契约');
+
+    // 轻敲补到碎裂（当前压力 pLater，继续点按直到碎）
+    const crispCountBeforeShatter = (await snapshot()).count;
+    for (let i = 0; i < 8; i++) {
+      const coreNow = await evaluate(`document.getElementById('squishy').classList.contains('is-core')`);
+      if (coreNow) break;
+      await clickClient(centerPx.cx, centerPx.cy);
+    }
+    assert.ok(await waitFor(async () => (await snapshot()).core, 2000));
+    await settle(6000);
+    const brokenInfo = await evaluate(`(() => {
+      const shards = [...document.querySelectorAll('.shell-shard')];
+      const anyLeftTopKeyframe = shards.some(el => el.getAnimations().some(a => (a.effect.getKeyframes() || []).some(k => 'left' in k || 'top' in k)));
+      const willChangeOk = shards.every(el => !getComputedStyle(el).willChange.includes('left') && !getComputedStyle(el).willChange.includes('top'));
+      const onGround = shards.every(el => parseFloat(el.style.top) >= 83);
+      const p = document.querySelector('#peach-body-clip path');
+      const len = p.getTotalLength();
+      const pts = [];
+      for (let i = 0; i < 72; i++) { const q = p.getPointAtLength((len * i) / 72); pts.push([q.x, q.y]); }
+      return { shardCount: shards.length, anyLeftTopKeyframe, willChangeOk, onGround, d: p.getAttribute('d'), pts };
+    })()`);
+    const sBroken = await snapshot();
+    assert.equal(sBroken.count, crispCountBeforeShatter + 1, '捏碎这一下今日脆响恰好 +1');
+    assert.equal(brokenInfo.shardCount, 16, `正常模式生成 16 片壳片，实测 ${brokenInfo.shardCount}`);
+    assert.equal(brokenInfo.anyLeftTopKeyframe, false, '壳片 WAAPI 关键帧不含 left/top，纯 transform 动画');
+    assert.equal(brokenInfo.willChangeOk, true, '壳片 will-change 不声明 left/top');
+    assert.equal(brokenInfo.onGround, true, '所有壳片落点在舞台地面（top ≥83%），不粘在软桃脸上');
+    assert.ok(sBroken.remnants >= 8 && sBroken.remnants <= 12, `碎后边缘附着残壳应为 8–12 片，实测 ${sBroken.remnants}`);
+
+    // 揉捏软芯两次（偏心位置拖动）：凹痕留存、残壳减少、外轮廓回到 identity transform、凹痕不再继续衰减。
+    for (const [sx, sy] of [[110, 124], [214, 142]]) {
+      const cp = await evaluate(`(() => { const s = document.querySelector('#squishy svg'); const q = s.createSVGPoint(); q.x = ${sx}; q.y = ${sy}; const r = q.matrixTransform(s.getScreenCTM()); return { x: r.x, y: r.y }; })()`);
+      await mouseDown(cp.x, cp.y);
+      await pause(260);
+      await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cp.x + 20, y: cp.y + 8, button: 'left', buttons: 1 });
+      await pause(320);
+      await call('Page.captureScreenshot', { format: 'png' });
+      await mouseUp(cp.x + 20, cp.y + 8);
+      await settle(6000);
+    }
+    // 外层 transform 复位后，内芯轮廓还可能短暂摆动。
+    let lastOutline;
+    assert.ok(await waitFor(async () => {
+      const outline = await evaluate("document.querySelector('#peach-body-clip path').getAttribute('d')");
+      const stable = outline === lastOutline;
+      lastOutline = outline;
+      return stable;
+    }, 4000, 250), '软芯轮廓应停止摆动');
+    await shot('desktop-crispy-r2-remnants-dent');
+    const dentInfo = await evaluate(`(() => {
+      const p = document.querySelector('#peach-body-clip path');
+      const len = p.getTotalLength();
+      const pts = [];
+      for (let i = 0; i < 72; i++) { const q = p.getPointAtLength((len * i) / 72); pts.push([q.x, q.y]); }
+      return {
+        d: p.getAttribute('d'),
+        pts,
+        remnants: document.querySelectorAll('.shell-remnant').length,
+        transform: document.getElementById('squishy').style.transform,
+        squeezing: document.getElementById('squishy').classList.contains('is-squeezing'),
+        creasePaths: document.querySelectorAll('.core-dent-creases path').length,
+        count: Number(document.getElementById('today-count').textContent),
+      };
+    })()`);
+    let maxBoundaryShift = 0;
+    for (let i = 0; i < dentInfo.pts.length; i++) {
+      maxBoundaryShift = Math.max(maxBoundaryShift, Math.hypot(dentInfo.pts[i][0] - brokenInfo.pts[i][0], dentInfo.pts[i][1] - brokenInfo.pts[i][1]));
+    }
+    assert.ok(maxBoundaryShift >= 8, `揉后松手静止，轮廓凹痕位移应 ≥8 SVG 单位，实测 ${maxBoundaryShift.toFixed(2)}`);
+    assert.ok(dentInfo.remnants < sBroken.remnants, `揉软芯后残壳应被震落减少：${sBroken.remnants} → ${dentInfo.remnants}`);
+    assert.equal(dentInfo.transform, 'translate(0px, 0px) rotate(0deg) scale(1, 1)', '弹簧与凹痕摆动收敛后 rAF 正常归零停止');
+    assert.equal(dentInfo.squeezing, false);
+    assert.ok(dentInfo.creasePaths >= 4, '凹痕处有折痕细纹');
+    assert.equal(dentInfo.count, crispCountBeforeShatter + 1, '揉软芯不重复加脆响');
+    await pause(1200);
+    const dentAgainD = await evaluate(`document.querySelector('#peach-body-clip path').getAttribute('d')`);
+    assert.equal(dentAgainD, dentInfo.d, '再过 1.2 秒凹痕依然保持，不慢慢弹回圆桃');
+
+    const countBeforeR = dentInfo.count;
+    await evaluate(`document.getElementById('stage').focus()`);
+    await tapKey('r', 'KeyR', 82);
+    await pause(120);
+    const afterR = await snapshot();
+    assert.equal(afterR.core, false, 'R 键重新裹壳');
+    assert.equal(afterR.shards, 0);
+    assert.equal(afterR.remnants, 0, '重裹后边缘残壳清零');
+    assert.equal(afterR.crackLayers, 0);
+    assert.equal(afterR.pressureNow, 0);
+    assert.equal(afterR.gaugeHidden, false);
+    assert.equal(afterR.count, countBeforeR, '重裹不改变脆响计数');
+    note('残壳 / 软芯凹痕留存 / 下半场互动 / R 重裹', `16 片 transform-only 壳片；残壳 ${sBroken.remnants}→${dentInfo.remnants}；轮廓内缩最大 ${maxBoundaryShift.toFixed(1)} SVG 单位且松手 1.2s 不衰减、弹簧静止停帧；R 键清场且不加分`);
+  } finally {
+    // 只做精确恢复，不在 finally 里断言，避免掩盖 try 块里的原始异常。
+    try {
+      await evaluate(`(() => {
+        const raw = ${JSON.stringify(savedRawProfile)};
+        if (raw === null) localStorage.removeItem(${JSON.stringify(STORAGE_KEY)});
+        else localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, raw);
+      })()`);
+      await navigate();
+    } catch { /* noop */ }
+  }
+
   /* ---------------- 15. 手机 390×844：真实触摸、双指、下方卡片 ---------------- */
   await restartChrome();
   await viewport(390, 844, true);
@@ -1070,7 +1349,8 @@ try {
   await shot('mobile-390-crispy');
   note('390 脆皮手机视图', '手机切到脆皮捏捏：标题、糖壳卡、统计与舞台都在屏宽内，未有横向溢出');
 
-  const sugarCount = () => evaluate("document.querySelectorAll('.sugar-chip').length");
+  const sugarCount = () => evaluate("document.querySelectorAll('.crisp-chip--star').length");
+
   const mobileShell = await rectOf('#stage');
   await touchStart([{ x: mobileShell.cx - 32, y: mobileShell.cy, id: 1 }]);
   assert.ok(await waitFor(async () => (await snapshot()).crackLayers > 0));
@@ -1087,6 +1367,37 @@ try {
   await evaluate("document.getElementById('recoat').click()");
   assert.equal(await sugarCount(), 0, '重新裹壳立即清掉糖屑');
   note('390 脆皮粒子', '单指长按开裂、碎壳时粒子增多，重新裹壳立即清理');
+
+  // 15b. 脆皮双指真实触摸加速（必须在打开任何手机 <dialog> 之前测，绕开无头 Chrome touch-after-dialog CDP bug）
+  const cmStage = await rectOf('#stage');
+  const singleTouch = [{ x: cmStage.cx, y: cmStage.cy, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+  await touchStart(singleTouch);
+  await pause(300);
+  const pTouchSingle = (await snapshot()).pressureNow;
+  await touchEnd();
+  await pause(120);
+  const twoCrispTouch = [
+    { x: cmStage.cx - 30, y: cmStage.cy, id: 1, radiusX: 4, radiusY: 4, force: 1 },
+    { x: cmStage.cx + 30, y: cmStage.cy, id: 2, radiusX: 4, radiusY: 4, force: 1 },
+  ];
+  await touchStart(twoCrispTouch);
+  await pause(300);
+  const sTwoTouch = await snapshot();
+  const pTouchTwo = sTwoTouch.pressureNow;
+  await touchEnd();
+  assert.ok(pTouchSingle >= 20 && pTouchSingle < 70, `单指按住 300ms 压力合理区间，实测 ${pTouchSingle}`);
+  const twoDelta = pTouchTwo - pTouchSingle;
+  assert.ok(twoDelta >= 24, `双指 300ms 增量应明显高于单指（单指 300ms 约 +18.6、双指约 +33.5），实测增量 +${twoDelta}（${pTouchSingle}→${pTouchTwo}）`);
+  await shot('mobile-390-crispy-twofinger');
+  note('脆皮双指触摸加速（浏览器）', `真实双 touch point 按住 300ms：壳压 ${pTouchSingle}→${pTouchTwo}（+${twoDelta}，单指同长窗口约 +18.6），验证 ×1.8 倍率走通 Pointer/Touch 管线`);
+
+  // 若双指刚好把壳敲碎，点“再来一只”恢复干净糖壳，保持后续视图一致。
+  await settle(6000);
+  if ((await snapshot()).core) {
+    await clickSelector('#recoat');
+    await waitFor(async () => !(await snapshot()).core, 2500);
+    await settle(6000);
+  }
 
   // 手机上的分享卡预览：先在屏内看到图，再决定保存 / 分享
   await evaluate(`(() => { try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } catch {} })()`);
@@ -1190,6 +1501,24 @@ try {
   await settle(6000);
   assert.equal((await snapshot()).mode, 'crispy');
   const rcCenter = await rectOf('#stage');
+  // 先点出 1 级裂纹：减少动态下裂纹应立即静态完整显示（无生长动画）、无应力环与碎糖粒子。
+  await tapStage(rcCenter, 10);
+  await pause(45);
+  await tapStage(rcCenter, 10);
+  await pause(120);
+  const rcCrack = await evaluate(`(() => {
+    const g = document.querySelector('.crisp-cracks');
+    const grow = document.querySelector('.crack-grow');
+    return {
+      layers: document.querySelectorAll('.crisp-cracks').length,
+      animName: grow ? getComputedStyle(grow).animationName : '',
+      growTransform: grow ? getComputedStyle(grow).transform : '',
+      fxCount: document.querySelectorAll('#fx-layer .stress-ring, #fx-layer .crisp-chip, #fx-layer .crisp-dust, #fx-layer .fx-particle, #fx-layer .fx-rise').length,
+    };
+  })()`);
+  assert.ok(rcCrack.layers >= 1, '减少动态下连点也应正常出裂纹');
+  assert.equal(rcCrack.animName, 'none', '减少动态下裂纹无生长动画');
+  assert.equal(rcCrack.fxCount, 0, '减少动态下裂纹不生成应力环、糖粒或 burst 粒子');
   await mouseDown(rcCenter.cx, rcCenter.cy);
   assert.ok(await waitForCount(1, 6000), '减少动态效果时仍能按住敲碎糖壳');
   s = await snapshot();
@@ -1219,7 +1548,8 @@ try {
       'desktop-crispy-crack3', 'desktop-crispy-broken', 'desktop-crispy-core', 'desktop-crispy-recoat', 'desktop-crispy-hold', 'desktop-crispy-hold-broken', 'desktop-crispy-keyboard', 'desktop-crispy-reload',
       'desktop-share-card-zero', 'desktop-share-card', 'desktop-crispy-haptic',
       'desktop-reduced-crispy', 'mobile-390-home', 'mobile-390-squeeze', 'mobile-390-two-finger',
-      'mobile-390-dashboard', 'mobile-390-mochi', 'mobile-390-crispy', 'mobile-390-share-card', 'mobile-320-home', 'tablet-768-home',
+      'mobile-390-dashboard', 'mobile-390-mochi', 'mobile-390-crispy', 'mobile-390-crispy-twofinger', 'mobile-390-share-card', 'mobile-320-home', 'tablet-768-home',
+      'desktop-crispy-r2-crack3-detail', 'desktop-crispy-r2-remnants-dent',
     ],
     checks: notes,
     errors,

@@ -7,6 +7,13 @@ import {
   CRISP_MAX_LEVEL, createCrispState, resetCrispState, crispTap, crispFramePressure, addCrispPressure,
 } from './crispy-rules.js';
 import {
+  buildCrackNetwork, buildShardSpecs, simulateShardFlight, buildRemnantPlates,
+  clampPointToBody, svgPointToStagePercent,
+  createCoreDentState, resetCoreDentState, imprintCoreDent, kickCoreDentRelease,
+  stepCoreDentSpring, isCoreDentSpringSettled, deformCoreContour, coreDeformedPath, buildDentCreases,
+  PEACH_BODY_D,
+} from './crispy-fx.js';
+import {
   DAILY_GOAL, DEEP_HOLD_MS, COMBO_WINDOW_MS,
   dateKey, addSqueeze, addCrispBreak, ensureToday, goalState, favoriteId, buildShareText, formatDateChip,
 } from './core.js';
@@ -44,6 +51,10 @@ const els = {
   modeSoft: $('mode-soft'),
   modeCrispy: $('mode-crispy'),
   stickerMain: $('sticker-main'),
+  stickerSecondary: $('sticker-secondary'),
+  crispGauge: $('crisp-gauge'),
+  crispGaugeFill: $('crisp-gauge-fill'),
+  crispGaugeValue: $('crisp-gauge-value'),
   squadTitle: $('squad-title'),
   squadMeta: $('squad-meta'),
   stage: $('stage'),
@@ -97,7 +108,26 @@ let lastFrame = 0;
 /** 脆皮捏捏的状态：糖壳压力、裂纹等级、是否已碎。 */
 const crisp = createCrispState();
 let crispOrigin = { x: 160, y: 150 };
+let crackOrigins = [];
+let crackInstanceSeed = 1;
+let remnantLayer = null;
+let dimpleGroup = null;
+const coreDent = createCoreDentState();
+let coreBodyPaths = [];
+let coreCreaseLayer = null;
+let coreFaceEl = null;
+let lastDentRenderKey = '';
+let lastDentRenderImprints = -1;
+let nextCrackleAt = Infinity;
+const coreLastPoint = { x: 160, y: 168 };
 let crunchTimer = 0;
+let lastGaugePercent = -1;
+let lastGaugeLevel = -1;
+let lastGaugeCrispLevel = -1;
+let lastGaugeLabel = '';
+let lastSecondarySticker = '';
+let lastTrembleKey = '';
+const crumbTimers = new Set();
 
 /** 当前按住的指针（鼠标 1 个；触摸可多个）。空 = 没在按。 */
 const activePointers = new Map();
@@ -191,6 +221,7 @@ function applyModeCopy() {
   els.shareSub.textContent = copy.shareSub;
   const crisp = profile.mode === 'crispy';
   els.stickerMain.textContent = crisp ? 'CRUNCH!' : 'SOFT!';
+  syncSecondarySticker();
   els.squadTitle.textContent = crisp ? '今日脆皮' : '挑一只捏捏';
   els.squadMeta.textContent = crisp ? `${CRISPY_SQUISHIES.length} 只 · 可重复裹壳` : `${SQUISHIES.length} 只软乎乎`;
   document.body.dataset.mode = profile.mode;
@@ -286,14 +317,27 @@ function mountCharacter(character, { bounce = 0.36, rerenderSquad = false } = {}
   current = character;
   applyTheme(character);
   els.squishy.innerHTML = character.art;
-  els.squishy.classList.remove('is-core', 'is-squeezing');
-  els.stage.classList.remove('is-squeezing', 'is-crunching', 'is-pressing');
+  els.squishy.classList.remove('is-core', 'is-squeezing', 'is-straining');
+  els.squishy.style.translate = '';
+  els.squishy.style.rotate = '';
+  els.stage.classList.remove('is-squeezing', 'is-crunching', 'is-pressing', 'is-straining', 'is-revealed');
+  clearCrumbTimers();
   els.shard.replaceChildren();
   els.fx.replaceChildren();
   els.recoat.hidden = true;
   els.hint.hidden = false;
   resetCrispState(crisp);
   crispOrigin = { x: 160, y: 150 };
+  crackOrigins = [];
+  crackInstanceSeed += 1;
+  remnantLayer = null;
+  dimpleGroup = null;
+  resetCoreVisualMemory();
+  nextCrackleAt = Infinity;
+  lastGaugePercent = -1;
+  lastGaugeLevel = -1;
+  lastSecondarySticker = '';
+  lastTrembleKey = '';
   lastPhrase = '';
   isSqueezing = false;
   drag.x = 0;
@@ -349,11 +393,9 @@ function setMode(mode, { fromUser = false } = {}) {
   if (mode === 'crispy') {
     setReaction('糖壳完好，等你来敲。', { phrase: true, pop: true });
     if (profile.sound) sound.crispWrap();
-    if (fromUser) toast('脆皮捏捏：按住糖壳桃桃，等它咔嚓碎开～');
   } else {
     setReaction(`${next.name}来啦，捏我呀。`, { phrase: true, pop: true });
     if (profile.sound) sound.blip(next.id);
-    if (fromUser) toast('回到捏捏乐：慢慢捏，Q 弹回位～');
   }
 }
 
@@ -488,6 +530,64 @@ function updateHint() {
   }
   els.hintText.textContent = text;
   els.hint.classList.toggle('is-deep', deep);
+  syncCrispGauge();
+  syncSecondarySticker();
+}
+
+function syncSecondarySticker() {
+  if (!els.stickerSecondary) return;
+  let label = 'Q 弹';
+  if (isCrispyMode()) {
+    if (crisp.broken) label = '软芯!';
+    else if (crisp.level >= 3) label = '快碎啦';
+    else if (crisp.level >= 1) label = '咔咔裂';
+    else label = '薄脆壳';
+  }
+  if (label !== lastSecondarySticker) {
+    lastSecondarySticker = label;
+    els.stickerSecondary.textContent = label;
+    els.stickerSecondary.dataset.state = label;
+  }
+}
+
+function syncCrispGauge() {
+  const show = isCrispyMode() && !crisp.broken && !els.hint.hidden;
+  els.crispGauge.hidden = !show;
+  els.hint.classList.toggle('has-gauge', show);
+  if (!show) {
+    els.squishy.classList.remove('is-straining');
+    els.stage.classList.remove('is-straining');
+    updateShellDimple(0);
+    dimpleGroup = null;
+    return;
+  }
+  const p = Math.max(0, Math.min(100, crisp.pressure));
+  const rounded = Math.round(p);
+  if (Math.abs(p - lastGaugePercent) >= 0.4 || rounded !== Math.round(lastGaugePercent)) {
+    lastGaugePercent = p;
+    els.crispGaugeFill.style.transform = `scaleX(${(p / 100).toFixed(4)})`;
+  }
+  updateShellDimple(gesture ? p : 0);
+  if (rounded !== lastGaugeLevel || crisp.level !== lastGaugeCrispLevel) {
+    lastGaugeLevel = rounded;
+    lastGaugeCrispLevel = crisp.level;
+    els.crispGaugeValue.textContent = `${rounded}%`;
+    els.crispGauge.setAttribute('aria-valuenow', String(rounded));
+  }
+  const stateText = crisp.level >= 3 ? '裂纹密布，即将碎裂' : crisp.level === 2 ? '裂缝扩散中' : crisp.level === 1 ? '糖壳已开裂' : '糖壳完好';
+  if (stateText !== lastGaugeLabel || rounded !== Number(els.crispGauge.dataset.ariaP || -1)) {
+    lastGaugeLabel = stateText;
+    els.crispGauge.dataset.ariaP = String(rounded);
+    els.crispGauge.setAttribute('aria-valuetext', `糖壳压力 ${rounded}%，${stateText}`);
+  }
+  const straining = Boolean(gesture) && crisp.pressure >= 18;
+  els.squishy.classList.toggle('is-straining', straining);
+  els.stage.classList.toggle('is-straining', straining);
+}
+
+function clearCrumbTimers() {
+  for (const timer of crumbTimers) clearTimeout(timer);
+  crumbTimers.clear();
 }
 
 function toast(message, duration = 2200) {
@@ -542,7 +642,7 @@ function spawnBurst({ count = 4, spread = false } = {}) {
 function spawnRise(text, { left = 61, top = 25 } = {}) {
   if (reducedMotion) return;
   const span = document.createElement('span');
-  span.className = 'fx-rise';
+  span.className = text === '咔嚓！' ? 'fx-rise fx-rise--crunch' : 'fx-rise';
   span.setAttribute('aria-hidden', 'true');
   span.textContent = text;
   span.style.setProperty('--x', `${left}%`);
@@ -551,200 +651,452 @@ function spawnRise(text, { left = 61, top = 25 } = {}) {
   setTimeout(() => span.remove(), 880);
 }
 
-function seededRandom(seed) {
-  let a = (seed >>> 0) || 1;
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+/* 裂纹与壳片的确定性随机数由 src/crispy-fx.js 内部生成，这里不重复实现。 */
 
-/** 把指针位置换算成糖壳 SVG 里的 320×320 坐标。
- *  注意：不能用 getBoundingClientRect()——它带着 squishTransform 的 scale/rotate，
- *  换算出来的原点会随按压时的形变偏移，裂纹就不在指下。这里改用未变换的
- *  offsetWidth/offsetHeight 配合元素自身的布局位置来算。 */
+/** 屏幕坐标 → SVG 320 坐标：用 svg.getScreenCTM() 逆矩阵精确还原（包含 CSS scale / rotate / translate）。 */
 function crispOriginFromPoint(clientX, clientY) {
-  const host = els.squishy;
-  const width = Math.max(1, host.offsetWidth || 320);
-  const height = Math.max(1, host.offsetHeight || 320);
-  const box = host.getBoundingClientRect();
-  // 矩形含变换，用它反推中心点会偏；改用未变换的偏移量：
-  // 元素中心在视口里的位置 = 变换前布局位置 + 未变换尺寸的一半。
-  const scaleX = box.width / width;
-  const scaleY = box.height / height;
-  const centerX = box.left + box.width / 2;
-  const centerY = box.top + box.height / 2;
-  const x = ((clientX - centerX) / (width * scaleX || 1)) * 320 + 160;
-  const y = ((clientY - centerY) / (height * scaleY || 1)) * 320 + 160;
-  return { x: Math.min(234, Math.max(86, x)), y: Math.min(234, Math.max(86, y)) };
-}
-
-/** 在完整糖壳上叠一层从按压点长出来的裂纹；level 1–3 逐级更多、更长。 */
-function drawCrackLayer(level) {
   const svg = els.squishy.querySelector('svg.squishy-art');
-  if (!svg) return;
-  const group = document.createElementNS(SVG_NS, 'g');
-  group.setAttribute('class', `crisp-cracks crisp-cracks--${level}`);
-  group.setAttribute('aria-hidden', 'true');
-  group.setAttribute('data-level', String(level));
-  group.setAttribute('transform', `translate(${crispOrigin.x.toFixed(1)} ${crispOrigin.y.toFixed(1)})`);
-  const rand = seededRandom(level * 7919 + Math.round(crispOrigin.x) * 31 + Math.round(crispOrigin.y) * 17);
-  const arms = level === 1 ? 5 : level === 2 ? 7 : 9;
-  // 一级也要看得清：短一点没关系，但不能细到看不见。
-  const baseLen = [34, 52, 70][level - 1] ?? 34;
-  let order = 0;
-
-  const addCrack = (d, delay) => {
-    for (const kind of ['shadow', 'light']) {
-      const path = document.createElementNS(SVG_NS, 'path');
-      path.setAttribute('d', d);
-      path.setAttribute('class', `crisp-crack crisp-crack--${kind}`);
-      path.setAttribute('pathLength', '1');
-      path.style.animationDelay = `${delay}ms`;
-      group.append(path);
-    }
-  };
-
-  for (let i = 0; i < arms; i++) {
-    const angle = (Math.PI * 2 * i) / arms + (rand() - 0.5) * 0.6;
-    const len = baseLen * (0.72 + rand() * 0.56);
-    const pts = [[0, 0]];
-    let a = angle;
-    let x = 0;
-    let y = 0;
-    const segs = 3 + Math.floor(rand() * 2);
-    for (let s = 0; s < segs; s++) {
-      a += (rand() - 0.5) * 0.72;
-      const step = (len / segs) * (0.82 + rand() * 0.42);
-      x += Math.cos(a) * step;
-      y += Math.sin(a) * step;
-      pts.push([x, y]);
-    }
-    const d = pts.map((p, j) => `${j ? 'L' : 'M'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
-    addCrack(d, order * 22);
-    order += 1;
-
-    if (level >= 2 && i % 2 === 0) {
-      const from = pts[1 + Math.floor(rand() * (pts.length - 1))];
-      const branchAngle = angle + (rand() < 0.5 ? 1 : -1) * (0.8 + rand() * 0.5);
-      const branchLen = len * (0.24 + rand() * 0.28);
-      const ex = from[0] + Math.cos(branchAngle) * branchLen;
-      const ey = from[1] + Math.sin(branchAngle) * branchLen;
-      addCrack(`M ${from[0].toFixed(1)} ${from[1].toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`, order * 22);
-      order += 1;
+  if (svg && typeof svg.getScreenCTM === 'function') {
+    const ctm = svg.getScreenCTM();
+    if (ctm) {
+      try {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const local = pt.matrixTransform(ctm.inverse());
+        return clampPointToBody({ x: local.x, y: local.y }, { insetPx: 8 });
+      } catch { /* 回退到矩形换算 */ }
     }
   }
-  svg.append(group);
+  const host = els.squishy;
+  const box = host.getBoundingClientRect();
+  const x = box.width ? ((clientX - box.left) / box.width) * 320 : 160;
+  const y = box.height ? ((clientY - box.top) / box.height) * 320 : 160;
+  return clampPointToBody({ x, y }, { insetPx: 8 });
 }
 
-function spawnSugar(level, shattered = false) {
+function svgNode(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  return node;
+}
+
+/** 指尖在糖壳表面的局部受压凹影：画在裂纹插槽最底层（裂纹之上再压裂纹，脸部与糖晶不受遮罩）。 */
+function updateShellDimple(percent) {
+  if (percent <= 0.5 || !isCrispyMode() || crisp.broken) {
+    if (dimpleGroup) dimpleGroup.setAttribute('opacity', '0');
+    return;
+  }
+  const slot = els.squishy.querySelector('[data-fissure-slot]');
+  if (!slot) return;
+  if (!dimpleGroup || !dimpleGroup.isConnected || dimpleGroup.ownerSVGElement !== slot.ownerSVGElement) {
+    dimpleGroup = svgNode('g', {
+      class: 'crisp-dimple',
+      'clip-path': 'url(#sugar-peach-body-clip)',
+      'aria-hidden': 'true',
+    });
+    dimpleGroup.append(svgNode('ellipse', { class: 'crisp-dimple-shadow' }));
+    slot.insertBefore(dimpleGroup, slot.firstChild);
+  }
+  const k = Math.min(1, Math.max(0, percent / 100));
+  const shadow = dimpleGroup.firstElementChild;
+  dimpleGroup.setAttribute('opacity', (0.3 + k * 0.55).toFixed(3));
+  shadow.setAttribute('cx', crispOrigin.x.toFixed(1));
+  shadow.setAttribute('cy', crispOrigin.y.toFixed(1));
+  shadow.setAttribute('rx', (30 + k * 42).toFixed(1));
+  shadow.setAttribute('ry', (27 + k * 38).toFixed(1));
+}
+
+/** 在糖壳上叠一层收尖裂纹网络；外层 clip 到桃形轮廓、不位移，内层用 scale/opacity 生长，绕开 pathLength 虚线坑。 */
+function drawCrackLayer(level) {
+  const svg = els.squishy.querySelector('svg.squishy-art');
+  if (!svg || crisp.broken) return;
+  const origin = crispOrigin;
+  crackOrigins.push(origin);
+  const seed = crackInstanceSeed * 104729 + level * 7919 + Math.round(origin.x) * 31 + Math.round(origin.y) * 17;
+  const net = buildCrackNetwork({
+    origin,
+    level,
+    seed,
+    previousOrigins: crackOrigins.slice(0, -1),
+  });
+
+  const group = svgNode('g', {
+    class: `crisp-cracks crisp-cracks--${level}`,
+    'data-level': String(level),
+    'data-origin-x': net.origin.x.toFixed(1),
+    'data-origin-y': net.origin.y.toFixed(1),
+    'clip-path': 'url(#sugar-peach-body-clip)',
+    'aria-hidden': 'true',
+  });
+  const atOrigin = svgNode('g', { transform: `translate(${net.origin.x.toFixed(2)} ${net.origin.y.toFixed(2)})` });
+
+  // 1. 微翘壳片亮面（最底层）
+  if (net.facets.length) {
+    const g = svgNode('g', { class: 'crack-grow crack-grow--facets' });
+    for (const d of net.facets) g.append(svgNode('path', { class: 'crisp-crack-facet', d }));
+    atOrigin.append(g);
+  }
+
+  // 2. 主裂缝（收尖暗缝 → 缝内粉芯透光 → 左上折射亮边）
+  const mainGrow = svgNode('g', { class: 'crack-grow crack-grow--main' });
+  for (const m of net.mains) {
+    mainGrow.append(svgNode('path', { class: 'crisp-crack crisp-crack--fissure', d: m.d, 'data-kind': 'main' }));
+  }
+  for (const d of net.peeks) mainGrow.append(svgNode('path', { class: 'crisp-crack-peek', d }));
+  for (const d of net.highlights) mainGrow.append(svgNode('path', { class: 'crisp-crack-hi', d }));
+  atOrigin.append(mainGrow);
+
+  // 3. 侧枝与连接桥 + 发丝糖釉纹（晚 70ms 生长，形成“先裂主缝、再炸细枝”的层次）
+  const twigGrow = svgNode('g', { class: 'crack-grow crack-grow--twigs' });
+  for (const b of net.branches) {
+    twigGrow.append(svgNode('path', { class: 'crisp-crack crisp-crack--branch', d: b.d, 'data-kind': b.kind }));
+  }
+  for (const d of net.hairs) twigGrow.append(svgNode('path', { class: 'crisp-crack-hair', d }));
+  atOrigin.append(twigGrow);
+
+  // 4. 指尖崩口（2、3 级）：浅金壳壁外圈 + 粉色软芯内口，画在最上面
+  if (net.chips.length) {
+    const chipGrow = svgNode('g', { class: 'crack-grow crack-grow--chips' });
+    for (const chip of net.chips) {
+      chipGrow.append(svgNode('path', { class: 'crisp-crack-chip-rim', d: chip.rimD }));
+      chipGrow.append(svgNode('path', { class: 'crisp-crack-chip', d: chip.d }));
+    }
+    atOrigin.append(chipGrow);
+  }
+
+  group.append(atOrigin);
+  const slot = svg.querySelector('[data-fissure-slot]');
+  if (slot) slot.append(group);
+  else {
+    const face = svg.querySelector('.sq-face');
+    if (face?.parentNode) face.parentNode.insertBefore(group, face);
+    else svg.append(group);
+  }
+
+  if (!reducedMotion) {
+    spawnStressRing(net.origin, level);
+    spawnCrispChips(8 + level * 4, net.origin, 0.8 + level * 0.22);
+  }
+}
+
+function shardMarkup(spec, crust) {
+  const pts = spec.outline;
+  const pointStr = (arr) => arr.map(([x, y]) => `${x},${y}`).join(' ');
+  const inner = pts.map(([x, y]) => [x * 0.64 - 1.5, y * 0.64 - 2.4]);
+  // 断面亮边：选最靠下的 3 个顶点连成折线，画成浅金色壳壁横截面
+  const bottom = [...pts].sort((a, b) => b[1] - a[1]).slice(0, 3).sort((a, b) => a[0] - b[0]);
+  const wallPts = pointStr(bottom);
+  const cLight = crust[spec.variant === 0 ? 0 : 1] ?? '#FFE7A8';
+  const cMid = crust[1] ?? '#F5C35D';
+  const cDark = crust[2] ?? '#C87A29';
+  const baseFill = spec.variant === 2 ? cDark : cMid;
+  return `<svg viewBox="-28 -28 56 56" focusable="false" aria-hidden="true">` +
+    `<polygon points="${pointStr(pts)}" fill="${baseFill}" stroke="#4A342E" stroke-width="2.5" stroke-linejoin="round"/>` +
+    `<polygon points="${pointStr(inner)}" fill="${cLight}" opacity=".9" stroke="none"/>` +
+    `<polyline points="${wallPts}" fill="none" stroke="#FFE9AE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M -10 -9 L 4 -13" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".88"/>` +
+    `<circle cx="8" cy="3" r="1.6" fill="#B85C10" opacity=".35"/>` +
+    `</svg>`;
+}
+
+/** 硬脆材质的碎糖晶与糖雾：只用棱角几何体，不用软模式的爱心/音符/花朵。 */
+function spawnCrispChips(count, originSvg = crispOrigin, power = 1, shattered = false) {
   if (reducedMotion) return;
-  const layer = els.shard.getBoundingClientRect();
-  const matrix = els.squishy.querySelector('svg').getScreenCTM();
-  const origin = new DOMPoint(crispOrigin.x, crispOrigin.y).matrixTransform(matrix);
-  const count = shattered ? 54 : 8 + level * 4;
-  const colors = [...current.crust.slice(0, 3), '#FFF9DD'];
+  const crust = Array.isArray(current.crust) ? current.crust : ['#FFE7A8', '#F5C35D', '#C87A29', '#8E4A14'];
+  const pos = svgPointToStagePercent(originSvg);
+  const layer = els.fx.getBoundingClientRect();
   for (let i = 0; i < count; i++) {
     const chip = document.createElement('span');
-    const kind = i % 6 === 0 ? 'star' : i % 6 < 3 ? 'dot' : 'crystal';
-    chip.className = `sugar-chip sugar-chip--${kind}`;
+    const isDust = i % 3 === 2;
+    chip.className = isDust ? 'crisp-dust' : 'crisp-chip';
+    if (i % 6 === 0) chip.classList.add('crisp-chip--star');
+    chip.setAttribute('aria-hidden', 'true');
     const angle = (i + Math.random()) * Math.PI * 2 / count;
     const side = Math.cos(angle);
     // 裂纹从指下冒糖屑，碎壳时则沿整圈糖壳向外飞。
-    const x = shattered ? 0.5 + side * 0.22 : (origin.x - layer.left) / layer.width;
-    const y = shattered ? 0.5 + Math.sin(angle) * 0.14 : (origin.y - layer.top) / layer.height;
-    const size = (7 + Math.random() * 10) * (kind === 'dot' ? 0.45 : 1);
+    const x = shattered ? 0.5 + side * 0.22 : pos.x / 100;
+    const y = shattered ? 0.5 + Math.sin(angle) * 0.14 : pos.y / 100;
+    const size = (7 + Math.random() * 10) * (isDust ? 0.45 : 1);
     chip.style.width = `${size}px`;
-    chip.style.color = colors[i % colors.length];
+    chip.style.height = chip.style.width;
+    chip.style.color = isDust ? '#FFF5D6' : crust[i % crust.length];
     chip.style.left = `${x * 100}%`;
     chip.style.top = `${y * 100}%`;
-    els.shard.append(chip);
+    els.fx.append(chip);
 
-    const reach = shattered ? 0.26 : 0.15 + level * 0.05;
+    const reach = shattered ? 0.26 : 0.15 + power * 0.1;
     const dx = side * reach * (0.55 + Math.random() * 0.45);
     const lift = 0.08 + Math.random() * reach - Math.sin(angle) * 0.09;
     const spin = Math.random() * 720 - 360;
     const pose = (t, height) =>
       `translate(-50%, -50%) translate(${dx * t * layer.width}px, ${height * layer.height}px) rotate(${spin * t}deg)`;
     const floor = 0.84 + Math.random() * 0.06 - y;
-    const flight = chip.animate([
+    const anim = chip.animate([
       { transform: pose(0, 0), easing: 'ease-out' },
       { transform: pose(0.38, -lift), offset: 0.32, easing: 'ease-in' },
       { transform: pose(0.8, floor), offset: 0.72, opacity: 1, easing: 'ease-out' },
       { transform: pose(0.91, floor - lift * 0.32), offset: 0.86, easing: 'ease-in' },
       { transform: pose(1, floor), opacity: 0 },
     ], { duration: (shattered ? 800 : 560) + Math.random() * 260, fill: 'forwards' });
-    flight.onfinish = () => chip.remove();
+    const cleanup = () => chip.remove();
+    anim.onfinish = cleanup;
+    const timer = setTimeout(() => { crumbTimers.delete(timer); cleanup(); }, 1100);
+    crumbTimers.add(timer);
   }
+}
+
+function spawnStressRing(originSvg = crispOrigin, level = 1) {
+  if (reducedMotion) return;
+  const pos = svgPointToStagePercent(originSvg);
+  const ring = document.createElement('span');
+  ring.className = 'stress-ring';
+  ring.setAttribute('aria-hidden', 'true');
+  ring.style.left = `${pos.x.toFixed(2)}%`;
+  ring.style.top = `${pos.y.toFixed(2)}%`;
+  els.fx.append(ring);
+  const fromScale = 0.2;
+  const toScale = level === 0 ? 1.3 : 1.4 + level * 0.55;
+  const anim = ring.animate([
+    { transform: `translate(-50%, -50%) scale(${fromScale})`, opacity: level === 0 ? 0.5 : 0.85 },
+    { transform: `translate(-50%, -50%) scale(${toScale})`, opacity: 0 },
+  ], {
+    duration: level === 0 ? 320 : 430,
+    easing: 'cubic-bezier(0.16, 0.78, 0.24, 1)',
+    fill: 'both',
+  });
+  const cleanup = () => ring.remove();
+  anim.onfinish = cleanup;
+  const timer = setTimeout(() => { crumbTimers.delete(timer); cleanup(); }, 900);
+  crumbTimers.add(timer);
 }
 
 function spawnCrispShards() {
   els.shard.replaceChildren();
-  const crust = Array.isArray(current.crust) && current.crust.length >= 2
+  const crust = Array.isArray(current.crust) && current.crust.length >= 4
     ? current.crust
-    : [current.theme.glow, current.theme.accent, current.theme.accentDeep, current.theme.soft];
-  const outlines = [
-    'polygon(6% 26%, 78% 0%, 100% 58%, 58% 100%, 10% 80%)',
-    'polygon(0% 14%, 62% 4%, 100% 42%, 82% 100%, 18% 76%)',
-    'polygon(16% 0%, 96% 22%, 74% 94%, 10% 68%)',
-    'polygon(0% 36%, 46% 0%, 100% 24%, 78% 82%, 24% 100%)',
-  ];
-  const count = reducedMotion ? 4 : 9;
-  for (let i = 0; i < count; i++) {
+    : ['#FFE7A8', '#F5C35D', '#C87A29', '#8E4A14'];
+  const count = reducedMotion ? 4 : 16;
+  const stageSize = els.stage.clientWidth || els.stage.getBoundingClientRect().width || 420;
+  const origins = crackOrigins.length ? crackOrigins : [crispOrigin];
+  const seed = crackInstanceSeed * 65537 + (profile.crispy.total + 1) * 977;
+  const specs = buildShardSpecs({ count: 16, seed, origins, reduced: reducedMotion });
+  const fragment = document.createDocumentFragment();
+
+  for (const spec of specs) {
+    const sim = simulateShardFlight(spec, { stageSize });
     const el = document.createElement('span');
-    el.className = 'shell-shard';
+    el.className = `shell-shard shell-shard--v${spec.variant}`;
     el.setAttribute('aria-hidden', 'true');
-    const size = 18 + Math.random() * 22;
-    const startX = 50 + (Math.random() * 14 - 7);
-    const startY = 48 + (Math.random() * 12 - 6);
-    const endX = 10 + Math.random() * 80;
-    const endY = 66 + Math.random() * 20;
-    const rot = Math.round((Math.random() * 2 - 1) * 150);
-    const c1 = crust[Math.floor(Math.random() * 2)];
-    const c2 = crust[2 + Math.floor(Math.random() * Math.max(1, crust.length - 2))];
-    el.style.width = `${size.toFixed(1)}px`;
-    el.style.height = `${(size * (0.55 + Math.random() * 0.3)).toFixed(1)}px`;
-    el.style.left = `${endX.toFixed(1)}%`;
-    el.style.top = `${endY.toFixed(1)}%`;
-    el.style.background = `linear-gradient(${Math.round(120 + Math.random() * 60)}deg, ${c1}, ${c2})`;
-    el.style.clipPath = outlines[Math.floor(Math.random() * outlines.length)];
-    const finalTransform = `translate(-50%, -50%) rotate(${rot}deg) scale(1)`;
+    el.innerHTML = shardMarkup(spec, crust);
+    el.style.width = `${spec.size.toFixed(1)}px`;
+    el.style.height = `${spec.size.toFixed(1)}px`;
+    el.style.left = `${(sim.endX || spec.endX).toFixed(2)}%`;
+    el.style.top = `${spec.floorY.toFixed(2)}%`;
+    el.style.zIndex = String(Math.round(spec.floorY * 10));
+
     if (reducedMotion) {
-      el.style.opacity = '0.9';
-      el.style.transform = finalTransform;
-      els.shard.append(el);
+      el.style.opacity = '0.96';
+      el.style.transform = `translate(-50%, -50%) rotate(${spec.rot}deg) scale(${spec.scaleFinal})`;
+      fragment.append(el);
       continue;
     }
-    els.shard.append(el);
-    el.animate([
-      { left: `${startX.toFixed(1)}%`, top: `${startY.toFixed(1)}%`, opacity: 0, transform: 'translate(-50%, -50%) rotate(0deg) scale(0.3)' },
-      { opacity: 1, offset: 0.18 },
-      { left: `${endX.toFixed(1)}%`, top: `${endY.toFixed(1)}%`, opacity: 0.95, transform: finalTransform },
-    ], {
-      duration: 760 + Math.random() * 360,
-      delay: i * 22,
-      easing: 'cubic-bezier(0.16, 0.72, 0.24, 1)',
-      fill: 'forwards',
-    });
+
+    const toCss = (f) => `translate(-50%, -50%) translate(${f.dx}px, ${f.dy}px) rotate(${f.rot}deg) scale(${f.scale})`;
+    el.style.transform = toCss(sim.frames[0]);
+    el.style.opacity = '1';
+    fragment.append(el);
+    // 动画只改 transform / opacity；left/top 固定在最终落点，不做逐帧布局。
+    const anim = el.animate(
+      sim.frames.map((f) => ({ transform: toCss(f), opacity: f.opacity })),
+      { duration: sim.durationMs, delay: spec.delay, easing: 'linear', fill: 'both' },
+    );
+    el._shardBounces = sim.bounces.map((b) => ({ ...b, delayMs: spec.delay }));
+    el._shardAnim = anim;
   }
+  els.shard.append(fragment);
 }
 
 /* ---------------- 脆皮：碎裂与重裹 ---------------- */
+
+function mountCoreRemnants() {
+  const svg = els.squishy.querySelector('svg.squishy-art');
+  if (!svg) return null;
+  const plates = buildRemnantPlates({
+    count: 10,
+    seed: crackInstanceSeed * 31337 + profile.crispy.total * 97 + 11,
+  });
+  const group = svgNode('g', { class: 'shell-remnants', 'aria-hidden': 'true', stroke: 'none' });
+  group.append(svgNode('defs'));
+  const defs = group.firstElementChild;
+  const gradients = [
+    ['nieniele-remnant-glaze-a', '#FFD778', '#D98222'],
+    ['nieniele-remnant-glaze-b', '#FFE49A', '#C8731C'],
+  ];
+  for (const [id, a, b] of gradients) {
+    const lg = svgNode('linearGradient', { id, x1: '0', y1: '0', x2: '0.8', y2: '1' });
+    lg.append(svgNode('stop', { offset: '0', 'stop-color': a }), svgNode('stop', { offset: '1', 'stop-color': b }));
+    defs.append(lg);
+  }
+
+  for (const plate of plates) {
+    const g = svgNode('g', {
+      class: 'shell-remnant',
+      'data-order': String(plate.order),
+      'data-contour-index': String(plate.contourIndex),
+    });
+    g.append(
+      svgNode('path', { class: 'shell-remnant-body', d: plate.d, fill: `url(#nieniele-remnant-glaze-${plate.variant ? 'b' : 'a'})`, stroke: '#4A342E', 'stroke-width': '2.3', 'stroke-linejoin': 'round' }),
+      svgNode('path', { class: 'shell-remnant-band', d: plate.bandD, fill: '#FFE7A8', opacity: '.95', stroke: 'none' }),
+      svgNode('path', { class: 'shell-remnant-edge', d: plate.innerLineD, fill: 'none', stroke: '#5A2D0E', 'stroke-width': '1.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+      svgNode('path', { class: 'shell-remnant-glint', d: plate.glintD, fill: 'none', stroke: '#FFF8DC', 'stroke-width': '2', 'stroke-linecap': 'round', opacity: '.8' }),
+    );
+    g._plate = plate;
+    group.append(g);
+  }
+  const face = svg.querySelector('.sq-face');
+  if (face?.parentNode) face.parentNode.insertBefore(group, face);
+  else svg.append(group);
+  remnantLayer = group;
+  return group;
+}
+
+function resetCoreVisualMemory() {
+  resetCoreDentState(coreDent);
+  coreBodyPaths = [];
+  coreCreaseLayer = null;
+  coreFaceEl = null;
+  lastDentRenderKey = '';
+  lastDentRenderImprints = -1;
+  coreLastPoint.x = 160;
+  coreLastPoint.y = 168;
+}
+
+function setupCoreDentDom() {
+  const svg = els.squishy.querySelector('svg.squishy-art');
+  coreBodyPaths = svg ? [...svg.querySelectorAll('path')].filter((p) => p.getAttribute('d') === PEACH_BODY_D) : [];
+  coreFaceEl = svg?.querySelector('.sq-face') ?? null;
+  coreCreaseLayer = svgNode('g', { class: 'core-dent-creases', 'aria-hidden': 'true', fill: 'none', stroke: 'none' });
+  if (svg && coreFaceEl?.parentNode) coreFaceEl.parentNode.insertBefore(coreCreaseLayer, coreFaceEl);
+  else if (svg) svg.append(coreCreaseLayer);
+  renderCoreDents(true);
+}
+
+function renderCoreDents(force = false) {
+  if (!isCrispyMode() || !crisp.broken || !coreBodyPaths.length) return;
+  const key = `${coreDent.imprints}|${coreDent.dents.length}|${coreDent.wobble.toFixed(3)}`;
+  if (!force && key === lastDentRenderKey) return;
+  const imprintsChanged = force || lastDentRenderImprints !== coreDent.imprints;
+  lastDentRenderKey = key;
+  lastDentRenderImprints = coreDent.imprints;
+
+  const deformed = deformCoreContour(coreDent);
+  const pathD = coreDeformedPath(coreDent);
+  for (const p of coreBodyPaths) p.setAttribute('d', pathD);
+
+  if (remnantLayer) {
+    for (const g of remnantLayer.querySelectorAll('.shell-remnant')) {
+      if (g._detaching || !g._plate) continue;
+      const dp = deformed[g._plate.contourIndex % deformed.length];
+      g.setAttribute('transform', `translate(${dp.dx.toFixed(2)} ${dp.dy.toFixed(2)})`);
+    }
+  }
+
+  if (imprintsChanged && coreCreaseLayer) {
+    coreCreaseLayer.replaceChildren();
+    for (const crease of buildDentCreases(coreDent)) {
+      coreCreaseLayer.append(
+        svgNode('path', { d: crease.shadowD, fill: 'none', stroke: '#C8426B', 'stroke-opacity': '0.3', 'stroke-width': '2.3', 'stroke-linecap': 'round' }),
+        svgNode('path', { d: crease.lightD, fill: 'none', stroke: '#FFEAD6', 'stroke-opacity': '0.55', 'stroke-width': '1.5', 'stroke-linecap': 'round' }),
+      );
+    }
+  }
+
+  if (coreFaceEl) {
+    let fx = 0;
+    let fy = 0;
+    for (const d of coreDent.dents) {
+      const w = d.depth / (Math.hypot(d.x - 160, d.y - 176) + 35);
+      fx += (d.x - 160) * w * 0.045;
+      fy += (d.y - 176) * w * 0.045;
+    }
+    fx = Math.max(-7, Math.min(7, fx));
+    fy = Math.max(-5, Math.min(6, fy));
+    const rot = Math.max(-4, Math.min(4, fx * 0.5));
+    coreFaceEl.setAttribute('transform', `translate(${fx.toFixed(2)} ${fy.toFixed(2)}) rotate(${rot.toFixed(2)})`);
+  }
+}
+
+/** 揉软芯时把离按压点最近的残壳震落：只改 transform / opacity，落完移除 DOM。 */
+function detachRemnantsNear(point, maxCount = 1) {
+  if (!remnantLayer || maxCount <= 0) return 0;
+  const candidates = [...remnantLayer.querySelectorAll('.shell-remnant')]
+    .filter((g) => !g._detaching && g._plate)
+    .map((g) => ({ g, dist: Math.hypot(g._plate.anchor.x - point.x, g._plate.anchor.y - point.y) }))
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, maxCount);
+
+  let landedSound = false;
+  for (const { g } of candidates) {
+    g._detaching = true;
+    const plate = g._plate;
+    if (reducedMotion) {
+      g.remove();
+      landedSound = true;
+      continue;
+    }
+    const dx = plate.outward.x * (82 + Math.random() * 55);
+    const liftY = -24 - Math.random() * 22;
+    const dropY = 128 + Math.random() * 46;
+    const rot = (plate.outward.x >= 0 ? 1 : -1) * (55 + Math.random() * 75);
+    g.style.transformBox = 'fill-box';
+    g.style.transformOrigin = '50% 50%';
+    const anim = g.animate([
+      { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 1 },
+      { transform: `translate(${(dx * 0.55).toFixed(1)}px, ${liftY.toFixed(1)}px) rotate(${(rot * 0.45).toFixed(1)}deg) scale(1.04)`, opacity: 1, offset: 0.3 },
+      { transform: `translate(${dx.toFixed(1)}px, ${dropY.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(0.88)`, opacity: 0 },
+    ], { duration: 620 + Math.random() * 140, easing: 'cubic-bezier(0.25, 0.55, 0.35, 1)', fill: 'both' });
+    anim.onfinish = () => g.remove();
+    const timer = setTimeout(() => { crumbTimers.delete(timer); g.remove(); }, 1100);
+    crumbTimers.add(timer);
+    landedSound = true;
+  }
+  if (landedSound && profile.sound) sound.crispFlake?.(Math.max(-0.75, Math.min(0.75, (point.x - 160) / 105)));
+  return candidates.length;
+}
+
+function imprintCoreAt(point, strength, detachCount = 1) {
+  const p = clampPointToBody(point, { insetPx: 6 });
+  coreLastPoint.x = p.x;
+  coreLastPoint.y = p.y;
+  imprintCoreDent(coreDent, { x: p.x, y: p.y, strength });
+  detachRemnantsNear(p, detachCount);
+  renderCoreDents();
+}
 
 function shatterCrisp() {
   if (profile.sound) sound.crispShatter();
   haptic('break');
   const core = squishyById(current.coreId ?? 'peach');
+  clearCrumbTimers();
   els.squishy.innerHTML = core.art;
+  els.squishy.classList.remove('is-straining');
   els.squishy.classList.add('is-core');
-  els.stage.classList.add('is-crunching');
+  els.squishy.style.translate = '';
+  els.squishy.style.rotate = '';
+  dimpleGroup = null;
+  resetCoreVisualMemory();
+  remnantLayer = mountCoreRemnants();
+  setupCoreDentDom();
+  nextCrackleAt = Infinity;
+  els.stage.classList.remove('is-straining');
+  els.stage.classList.add('is-crunching', 'is-revealed');
   clearTimeout(crunchTimer);
   crunchTimer = setTimeout(() => els.stage.classList.remove('is-crunching'), 380);
   spawnCrispShards();
-  spawnSugar(CRISP_MAX_LEVEL, true);
-  spawnRise('咔嚓！', { left: 56, top: 22 });
+  spawnCrispChips(54, crispOrigin, 1.5, true);
+  if (!reducedMotion) spawnStressRing(crackOrigins[crackOrigins.length - 1] || { x: 160, y: 160 }, 3);
+  spawnRise('咔嚓！', { left: 27, top: 20 });
   addCrispBreak(profile, current.id);
   persist();
   renderStats();
@@ -754,8 +1106,9 @@ function shatterCrisp() {
   setReaction('咔嚓——糖壳碎啦！', { phrase: true, pop: true });
   els.hint.hidden = true;
   els.recoat.hidden = false;
-  els.stage.setAttribute('aria-label', `糖壳已碎，可以按住揉${core.name}软芯；点「再来一只」重新裹壳`);
-  squish.velocity = Math.max(squish.velocity, 0) + 1.2;
+  els.stage.setAttribute('aria-label', `糖壳已碎，可以按住揉${core.name}软芯；点「再来一只」或按 R 重新裹壳`);
+  squish.amount = Math.max(squish.amount, 0.32);
+  squish.velocity = Math.min(squish.velocity, -1.5);
   toast('咔嚓——糖壳碎啦！今日脆响 +1', 2400);
   updateHint();
   wake();
@@ -767,10 +1120,23 @@ function recoatCrisp() {
   hardRelease();
   resetCrispState(crisp);
   crispOrigin = { x: 160, y: 150 };
+  crackOrigins = [];
+  crackInstanceSeed += 1;
+  remnantLayer = null;
+  dimpleGroup = null;
+  resetCoreVisualMemory();
+  nextCrackleAt = Infinity;
+  clearCrumbTimers();
+  lastGaugePercent = -1;
+  lastGaugeLevel = -1;
+  lastGaugeCrispLevel = -1;
   els.shard.replaceChildren();
+  els.fx.replaceChildren();
   els.squishy.innerHTML = current.art;
-  els.squishy.classList.remove('is-core', 'is-squeezing');
-  els.stage.classList.remove('is-squeezing', 'is-crunching');
+  els.squishy.classList.remove('is-core', 'is-squeezing', 'is-straining');
+  els.squishy.style.translate = '';
+  els.squishy.style.rotate = '';
+  els.stage.classList.remove('is-squeezing', 'is-crunching', 'is-straining', 'is-revealed');
   isSqueezing = false;
   drag.x = 0;
   drag.y = 0;
@@ -826,15 +1192,17 @@ function beginPress() {
 
   if (isCrispyMode()) {
     if (!crisp.broken) {
+      const pan = Math.max(-0.75, Math.min(0.75, (crispOrigin.x - 160) / 120));
       const result = addCrispPressure(crisp, crispTap());
+      nextCrackleAt = performance.now() + 95;
       if (result.newLevels.length && !result.justBroke) {
         for (const level of result.newLevels) drawCrackLayer(level);
         // 跨级时只响这一下（按新的裂纹等级），不再叠加「按下的小咔」。
-        if (profile.sound) sound.crispTick(result.level);
+        if (profile.sound) sound.crispTick(result.level, pan);
         haptic('tick');
       } else {
         // 没跨级：按下的一声小咔。
-        if (profile.sound) sound.crispTick(Math.min(CRISP_MAX_LEVEL, crisp.level + 1));
+        if (profile.sound) sound.crispTick(Math.min(CRISP_MAX_LEVEL, crisp.level + 1), pan);
       }
       if (result.justBroke) {
         shatterCrisp();
@@ -842,16 +1210,27 @@ function beginPress() {
       }
       lastPhrase = '';
       setReaction(`“${choosePhrase()}”`, { phrase: true, pop: true });
-      spawnSugar(result.level);
+      if (!result.newLevels.length) spawnCrispChips(8, crispOrigin, 0.65);
+      if (result.newLevels.length || crisp.pressure > 0) spawnStressRing(crispOrigin, result.newLevels.length ? result.level : 0);
+      syncCrispGauge();
       updateHint();
       return;
     }
-    // 糖壳已碎：现在按的是桃气包软芯，不计脆响，也不计软模式的次数。
+    // 糖壳已碎：现在按的是桃气包软芯，不计脆响，也不计软模式的次数；会留下凹痕并震落附近残壳。
+    let point = { ...coreLastPoint };
+    if (gesture && gesture.pointerId !== 'keyboard') {
+      point = crispOriginFromPoint(gesture.startX, gesture.startY);
+    } else {
+      const ring = [{ x: 0, y: 0 }, { x: -50, y: -24 }, { x: 52, y: -14 }, { x: -28, y: 38 }, { x: 34, y: 36 }][coreDent.imprints % 5];
+      point = { x: 160 + ring.x, y: 168 + ring.y };
+    }
+    imprintCoreAt(point, 14 + (activePointers.size >= 2 ? 5 : 0), 1);
     if (profile.sound) sound.press(current.coreId ?? 'peach');
     lastPhrase = '';
     setReaction(`“${chooseFrom(corePhrases())}”`, { phrase: true, pop: true });
     spawnBurst({ count: 4 });
     updateHint();
+    wake();
     return;
   }
 
@@ -888,15 +1267,18 @@ function deepen() {
 
 function finishGesture({ silent = false } = {}) {
   if (!gesture) return;
+  const wasCoreKnead = isCrispyMode() && crisp.broken;
   gesture = null;
   keyboardHeld = false;
+  nextCrackleAt = Infinity;
+  if (wasCoreKnead) kickCoreDentRelease(coreDent, 0.7 + Math.min(1.1, squish.amount), reducedMotion);
   drag.targetX = 0;
   drag.targetY = 0;
   els.stage.classList.remove('is-pressing');
   if (!silent && profile.sound) {
     if (isCrispyMode()) {
       if (crisp.broken) sound.release(current.coreId ?? 'peach');
-      else sound.crispTick(1);
+      // 未碎糖壳松手不再重复播一次 crispTick(1)，避免每次轻点变成“按下+松手”双咔。
     } else {
       sound.release(current.id);
     }
@@ -912,6 +1294,8 @@ function hardRelease() {
   }
   activePointers.clear();
   keyboardHeld = false;
+  nextCrackleAt = Infinity;
+  if (gesture && isCrispyMode() && crisp.broken) kickCoreDentRelease(coreDent, 0.55, reducedMotion);
   if (gesture) {
     gesture = null;
     drag.targetX = 0;
@@ -927,8 +1311,8 @@ function hardRelease() {
 function pressTarget(now) {
   if (!gesture) return 0;
   if (isCrispyMode() && !crisp.broken) {
-    // 完整糖壳只轻轻陷下去一点；压力越高，弯得越明显。
-    return 0.1 + Math.min(1, crisp.pressure / 100) * 0.22;
+    // 硬糖壳整体不易弯，只随压力轻微下压；局部凹感交给 surface dimple 与裂纹。
+    return 0.06 + Math.min(1, crisp.pressure / 100) * 0.16;
   }
   if (activePointers.size >= 2) return 1.08;
   const held = Math.max(0, now - gesture.startT);
@@ -937,7 +1321,11 @@ function pressTarget(now) {
 }
 
 function applyPose() {
-  els.squishy.style.transform = squishTransform(squish.amount, drag.x, drag.y, reducedMotion);
+  const intactShell = isCrispyMode() && !crisp.broken;
+  // 硬糖壳不像软团子那样整只摇头晃脑：削减横向拖动位移与倾角。
+  const dragScaleX = intactShell ? 0.28 : 1;
+  const dragScaleY = intactShell ? 0.36 : 1;
+  els.squishy.style.transform = squishTransform(squish.amount, drag.x * dragScaleX, drag.y * dragScaleY, reducedMotion);
   const amount = Math.min(1, squish.amount);
   els.squishy.style.setProperty('--sq', amount.toFixed(3));
   els.squishy.dataset.squish = squish.amount.toFixed(3);
@@ -947,6 +1335,28 @@ function applyPose() {
     els.squishy.classList.toggle('is-squeezing', squeezing);
     els.stage.classList.toggle('is-squeezing', squeezing);
   }
+
+  // 临碎前的脆壳高频微颤：走 CSS 独立 translate / rotate 属性，不污染主 transform 字符串（settle 检查保持干净）。
+  let trembleKey = '';
+  if (gesture && intactShell && !reducedMotion && crisp.pressure > 32) {
+    const heat = Math.min(1, (crisp.pressure - 32) / 68);
+    const tx = (Math.random() - 0.5) * 3.4 * heat;
+    const ty = (Math.random() - 0.5) * 2.6 * heat;
+    const tr = (Math.random() - 0.5) * 1.4 * heat;
+    trembleKey = `${tx.toFixed(2)},${ty.toFixed(2)},${tr.toFixed(2)}`;
+  }
+  if (trembleKey !== lastTrembleKey) {
+    lastTrembleKey = trembleKey;
+    if (trembleKey) {
+      const [tx, ty, tr] = trembleKey.split(',');
+      els.squishy.style.translate = `${tx}px ${ty}px`;
+      els.squishy.style.rotate = `${tr}deg`;
+    } else {
+      els.squishy.style.translate = '';
+      els.squishy.style.rotate = '';
+    }
+  }
+
   els.shadow.style.transform = `scale(${(1 + amount * 0.22).toFixed(3)}, ${(1 - amount * 0.12).toFixed(3)})`;
   els.shadow.style.opacity = String(Math.max(0.55, 1 - amount * 0.35));
 }
@@ -963,16 +1373,47 @@ function frame(now) {
     const result = addCrispPressure(crisp, crispFramePressure(rawDt, activePointers.size));
     if (result.newLevels.length && !result.justBroke) {
       for (const level of result.newLevels) drawCrackLayer(level);
-      spawnSugar(crisp.level);
-      if (profile.sound) sound.crispTick(crisp.level);
+      if (profile.sound) sound.crispTick(crisp.level, Math.max(-0.75, Math.min(0.75, (crispOrigin.x - 160) / 120)));
       haptic('tick');
+      nextCrackleAt = now + 110;
       updateHint();
     }
     if (result.justBroke) shatterCrisp();
+    else {
+      if (now >= nextCrackleAt) {
+        const heat = Math.min(1, crisp.pressure / 100);
+        const interval = Math.max(88, 195 - heat * 110 + Math.random() * 45);
+        nextCrackleAt = now + interval;
+        if (profile.sound) sound.crispMicro(crisp.level + 1, (crispOrigin.x - 160) / 115);
+      }
+      syncCrispGauge();
+    }
+  }
+
+  // 软芯下半场：持续按住/拖动每 0.32s 揉出一个新凹痕，并间歇震落边缘残壳。
+  if (gesture && isCrispyMode() && crisp.broken) {
+    gesture.kneadElapsed = (gesture.kneadElapsed || 0) + Math.min(Math.max(rawDt, 0), 0.1);
+    if (gesture.kneadElapsed >= 0.32) {
+      gesture.kneadElapsed = 0;
+      let point;
+      if (gesture.pointerId === 'keyboard') {
+        const cycle = [{ x: -38, y: -26 }, { x: 42, y: -18 }, { x: -24, y: 34 }, { x: 30, y: 32 }][coreDent.imprints % 4];
+        point = { x: 160 + cycle.x, y: 168 + cycle.y };
+      } else {
+        point = crispOriginFromPoint(gesture.currentX ?? gesture.startX, gesture.currentY ?? gesture.startY);
+      }
+      const rubStrength = 8.2 + Math.min(6, (Math.abs(drag.x) + Math.abs(drag.y)) * 0.06);
+      imprintCoreAt(point, rubStrength, coreDent.imprints % 2 === 1 ? 1 : 0);
+      if (profile.sound) sound.coreRub?.(Math.min(1, rubStrength / 13));
+    }
   }
   if (gesture && !isCrispyMode() && !gesture.deepDone && now - gesture.startT >= DEEP_HOLD_MS) deepen();
 
   stepSquish(squish, dt, pressTarget(now), { reduced: reducedMotion });
+  const dentSettled = isCrispyMode() && crisp.broken
+    ? stepCoreDentSpring(coreDent, dt, { reduced: reducedMotion })
+    : true;
+  if (isCrispyMode() && crisp.broken) renderCoreDents();
   // 松手后的尾段只有亚像素级抖动：低于 1.5% 就直接归零，
   // 不让弹簧在 0.001–0.01 之间拖很久（也让「减少动态效果」更干脆）。
   if (!gesture && squish.amount < 0.015) {
@@ -987,7 +1428,7 @@ function frame(now) {
 
   const dragging = Math.abs(drag.x) > 0.25 || Math.abs(drag.y) > 0.25
     || Math.abs(drag.targetX) > 0.05 || Math.abs(drag.targetY) > 0.05;
-  if (gesture || dragging || !isSquishSettled(squish, 0)) {
+  if (gesture || dragging || !isSquishSettled(squish, 0) || !dentSettled) {
     rafId = requestAnimationFrame(frame);
   } else {
     drag.x = 0;
@@ -995,6 +1436,7 @@ function frame(now) {
     squish.amount = 0;
     squish.velocity = 0;
     applyPose();
+    if (isCrispyMode() && crisp.broken) renderCoreDents(true);
   }
 }
 
@@ -1036,6 +1478,9 @@ function onPointerDown(event) {
       startT: performance.now(),
       deepDone: false,
       width: els.stage.getBoundingClientRect().width || 360,
+      kneadElapsed: 0,
+      currentX: event.clientX,
+      currentY: event.clientY,
     };
     beginPress();
   } else {
@@ -1049,6 +1494,8 @@ function onPointerMove(event) {
   if (!activePointers.has(event.pointerId)) return;
   activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (gesture && gesture.pointerId === event.pointerId) {
+    gesture.currentX = event.clientX;
+    gesture.currentY = event.clientY;
     updateDragFromPointer(event.clientX, event.clientY);
     wake();
   }
@@ -1093,6 +1540,9 @@ function onKeyDown(event) {
     startT: performance.now(),
     deepDone: false,
     width: els.stage.getBoundingClientRect().width || 360,
+    kneadElapsed: 0,
+    currentX: 0,
+    currentY: 0,
   };
   beginPress();
   wake();
@@ -1426,6 +1876,17 @@ function init() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Tab') delete els.stage.dataset.focusVia;
   }, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'r' && event.key !== 'R') return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+    if (els.helpDialog.open || els.shareDialog.open) return;
+    const tag = event.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (isCrispyMode() && crisp.broken && !els.recoat.hidden) {
+      event.preventDefault();
+      recoatCrisp();
+    }
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hardRelease();
     else refreshDay({ announce: true });
