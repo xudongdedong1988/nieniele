@@ -303,3 +303,58 @@ npm run push             # 推送 main
 - 震动只在支持 `navigator.vibrate` 的浏览器生效（如 Android Chrome）；iOS Safari 没有该 API，静默跳过。**未在实体 Android / iPhone 上验证实际震感**。
 - 微信内置浏览器通常不支持 Web Share；此时走「预览 + 长按保存 / 下载 PNG」。**真机微信转发流程尚未实测**。
 - 分享卡没有二维码，只有网址文字；没有排行榜、没有分享次数统计。
+
+---
+
+# 第四部分 · 2026-12-26「脆皮捏捏」审查与二轮体验迭代（本地工作树，未推送/未部署）
+
+> 完整审查、候选横评、G1–G11 验收、CSV 对比与性能基准见 [docs/OPTIMIZATION-crispy.md](OPTIMIZATION-crispy.md)。本轮基线为 `045a902`，未改压力规则（+20 / 62 每秒 / 25-50-75 / 100 碎）、未改存档 key 与数据结构、未改软模式规则、未改脆皮角色数量（仍 1 只 `sugar-peach`）。**未执行 `git commit / git push / npm run deploy`，线上仍是上一版。**
+
+## 16. 改了什么（真实落点）
+
+| 能力 | 代码落点 | 用户看到的行为 |
+| --- | --- | --- |
+| 裂纹渲染修复 | `src/crispy-fx.js`（新，36,927 B）、`src/app.js`、`styles.css` | 实心收尖裂纹 ribbon（无 `stroke-dasharray/pathLength`），子组 `scale/opacity` 生长；桃形 `clip-path` 裁剪；插槽位于糖晶与脸部之前，不压眼嘴；1→3 级像素级亮度下降实测 938 → 3082 → 4801。 |
+| 精确触点 | `src/app.js` `crispOriginFromPoint`、`src/crispy-fx.js` `clampPointToBody` | `svg.createSVGPoint()` + `getScreenCTM().inverse()` 还原含按压形变的 SVG 坐标，再收拢进桃形；5 个非中心触点最大误差 0.00 SVG 单位。 |
+| 糖壳材质 | `src/crispy.js`（15,140 B） | 玻璃感双窗格锐利高光、底部焦糖果冻透光带、内壳壁亮边、14 颗糖泡、多面体冰糖簇 + 釉面投影；新增吃力嘴型 `sq-mouth--strain`、糖汗 `strain-drop`、压陷渐变 `sugar-peach-dimple-grad`、裂纹插槽 `data-fissure-slot`；主题色/对比度/台词/契约不变。 |
+| 壳压条与表情 | `index.html`、`src/app.js` `syncCrispGauge`、`styles.css` | `#hint` 内嵌 `role="progressbar"` 壳压条（25/50/75 刻度 + 百分比 + `aria-valuenow/valuetext`，不撑高布局）；压力 ≥18% 即半眯眼+波浪嘴+糖汗，>32% 临碎高频微颤（独立 `translate/rotate`）；副贴纸状态机 `Q 弹 → 薄脆壳 → 咔咔裂 → 快碎啦 → 软芯!`。 |
+| 碎裂表现 | `src/app.js` `spawnCrispShards`/`shardMarkup`、`src/crispy-fx.js` 弹道 | 16 片 SVG 多面体糖壳片（外釉、浅金内壁断面、釉面高光、糖泡），按阻力+重力弹道只动画 `transform/opacity`，`left/top` 固定在最终落点；壳渣层在地面影子之上、软芯之后；减少动态恒 4 片静态。 |
+| 残壳与下半场 | `src/app.js` `mountCoreRemnants`/`renderCoreDents`/`detachRemnantsNear`、`src/crispy-fx.js` 凹痕场 | 碎后软芯边缘附着 8–10 片带壳壁断面的焦糖残壳；按/拖软芯在皮表锚点留下永久塑性凹痕（保体积鼓起 + 局部阻尼摆动，松手回弹两下后稳定）、同步更新 3 条桃形路径/残壳/折痕/脸部微位移；每次按压或持续揉捏震落附近残壳；R/r 键重裹。 |
+| 音效重做 | `src/sound.js`（13,396 B） | `tone/texture` 增加 `attack`/`pan`（软模式默认 14/18ms 不变）；脆壳瞬态起音 0.9–2.5ms + 非谐波泛音；`crispTick` 去松手二次小咔；新增 `crispMicro`（按住 88–240ms 自适应微裂）、`crispFlake`、`coreRub`；`crispShatter` 同步排程 3 频爆点 + 8 粒撕裂级联 + 低频闷弹 + 8 声落地泛音（0.48–0.91s）；噪声随机片段起点；`StereoPanner` 特性检测回退；静音零节点。 |
+| 分享卡 | `src/share-card.js`（13,136 B） | 有脆响时左肩画裂纹（过滤脸部包围盒不盖眼嘴）、`CRUNCH!` 斜贴纸、6 片地面焦糖壳渣；`buildShareCardModel` 字段与文件名不变。 |
+| 窄屏/无障碍 | `src/app.js`、`styles.css`、`index.html` | 去掉模式切换冗余 toast；移动端 toast 改顶部不压 hint/重裹；帮助文案补壳压条与 R 键；减少动态下裂纹静态、无应力环/糖粒。 |
+| 测试与工程 | `tests/crispy-fx.test.js`（新 8 组）、`tests/sound.test.js`（新 5 组）、`tests/browser.mjs`、`scripts/build.mjs`、`scripts/check.mjs` | 单测 53→66；浏览器 34→39 组（补脆皮双指真实触摸、脆皮跨日、CTM、像素可见性、残壳、凹痕、R 键）；`browser.mjs` 增加 `CHROME_NO_SANDBOX=1` 显式开关；`dist` 构建清单加入 `src/crispy-fx.js`。 |
+
+## 17. 本轮验证发现并修掉的真实问题
+
+- **按住裂纹不可见的更深根因**：原 `pathLength=1` + CSS `stroke-dasharray:1` 会把虚线刻度缩放成 1px，且按住期间每帧改 `.squishy` 的 `transform` 会吞掉 `stroke-dashoffset` 主线程重绘（松手停更后 5 条圆头细棍才出现）。改为实心收尖多边形 + 子组 `transform/opacity` 生长，不再依赖 dash。
+- **残壳插入层级错误**：`.sq-face` 父节点是 SVG 内层主 `<g>` 而非 `<svg>`，`svg.insertBefore` 抛 `NotFoundError`；改 `face.parentNode.insertBefore`，残壳组显式 `stroke="none"` 防止继承 5.5px 深棕描边。
+- **凹痕模型衰减过强**：按内部点做高斯时轮廓只缩 4.3 SVG 单位；改为投影到最近皮表锚点的凹陷场后实测最大内缩 22.7 SVG 单位，且稳定路径与零摆动平衡路径逐字节一致。
+- **残壳跨桃顶凹口自交**：包含轮廓索引 0（桃顶深凹口 `(160,96)`）的残壳簇会桥接出深色小环；跳过含索引 0 的簇，500 组种子片数 8–10 片仍达标。
+- **壳片弹道两处错误**：原水平总行程约 55% 舞台宽，抽样 25%–37.5% 碎片撞到 11%/89% 夹紧边界；竖直角度又抵消水平速度，0.1s 最小位移仅 4.3px。改为径向保底 84%/s + 水平阻尼 6.4–7.6/s + 高重力 690–760，大壳片外抛、小糖渣落正下方；30 种子复测 0% 撞边、0.1s 大壳片位移 ≥29.6px、全部弹跳 2 次。
+- **三级圆孔崩口像爪印**：改为 2 级 1 道、3 级 2 道两端尖的狭长撕裂口（长宽比 ≥3.2、中心错开 ≥18 单位），并降低发丝密度与主缝宽度。
+
+## 18. 最终验证（2026-12-26 14:10–14:12，Asia/Shanghai）
+
+环境：macOS · Node v22.23.4 · Google Chrome 159.0.8154.113 无头（`CHROME_NO_SANDBOX=1`，`--disable-gpu` 软件光栅）。
+
+| 检查 | 命令 | 结果 | 证据 |
+| --- | --- | --- | --- |
+| 单元测试 | `node --test --test-reporter=tap tests/*.test.js` | **66 / 66 通过**，0 失败，436.67 ms | [evidence/unit-tests.tap](evidence/unit-tests.tap) |
+| 静态检查 | `npm run check` | 通过 | [evidence/check.txt](evidence/check.txt) |
+| 构建 | `npm run build` | `dist/`：`index.html` + 16 个资源，模块完整性断言通过 | `dist/` |
+| 真实 Chrome 验收 | `SITE_ROOT=dist CHROME_NO_SANDBOX=1 npm run test:browser` | **39 / 39 组通过，0 脚本/控制台错误**，39 张截图 | [evidence/browser-run.txt](evidence/browser-run.txt)、[screenshots/browser-proof.json](../screenshots/browser-proof.json) |
+| 性能基准 | 基线与最终版同条件脚本（无头软件光栅，测量窗口零 CDP 读取） | 见 [evidence/crispy-perf.json](evidence/crispy-perf.json) 与优化文档 7.5 | [evidence/crispy-perf.json](evidence/crispy-perf.json) |
+
+本轮浏览器关键实测：5 个偏心触点 CTM 原点最大误差 **0.00 SVG 单位**；静止同姿态 ROI 亮度下降（ΔL≥0.06）像素 **938 → 3082 → 4801**；16 片壳片动画关键帧全部无 `left/top`、落点 top 均 ≥83.4%；碎后残壳 8–10 片，揉 2 次后 **10 → 6**，轮廓最大内缩 **22.7 SVG 单位**且松手 1.2s 不衰减、外层 `transform` 精确归零；真实双触点按住 300ms 壳压 **38 → 93（+55，单指同窗口约 +18.6）**；脆皮跨日今日 0 / 累计 9 保留；减少动态下裂纹无生长动画、无应力环/糖粒、4 片静态壳。
+
+性能（同机同条件）：关音效的按住→碎裂窗口，最终版 **0 个长任务、最大帧 33.3ms、平均 16.78ms**（基线 1 个 64ms 长任务、最大 83.3ms、平均 17.21ms）；揉捏带凹痕软芯窗口两版均平均 16.67ms / p95 16.7ms / 0 掉帧。开音效时首个长任务出现在按下后 +1ms（基线）/ +6ms（最终版），是无头假音频首次 `AudioContext` 初始化的既有开销（多次运行 333–583ms 波动，两版共有），不是本轮渲染改动引入。
+
+## 19. 边界与未做项
+
+- **未提交 / 未推送 / 未部署**：本轮改动只在本地工作树与本地 `dist/`；`npm run test:deployment` / `test:anonymous` 未重跑（线上仍是上一版）。发布时再跑 `npm run deploy`、`npm run push`、`npm run test:deployment`、`npm run test:anonymous`。
+- **未用人耳试听**：音效只做了 FakeAudioContext 包络/节点/静音/回退单测与无头运行验证，没有真实扬声器/耳机的主观音量与刺耳度评估；1.1ms 起音在真实小扬声器上如偏尖，可把 `src/sound.js` 的 `snap` attack 调到 2–3ms。
+- **无实体机与跨浏览器验证**：手机/平板仍是 Chrome 设备模拟 + CDP 真实 touch；未测实体 iPhone / Android / 微信 WebView、Safari、Firefox。
+- **性能环境局限**：`--disable-gpu` 软件光栅无头环境；未测真实手机 GPU 合成帧率与发热；首次音频上下文启动长任务未在真实声卡复测。
+- **体积代价**：未压缩源码 JS+CSS+HTML 从 177,396 B 增至 254,883 B（+77,487 B，+43.7%），仍零第三方运行依赖、零网络字体/图片；未引入压缩构建工具。
+- **P2 未做**：第二/第三种壳口味（受 `CRISPY_SQUISHIES.length === 1` 硬契约限制，需先修订 Brief 与测试）、刮擦/撕拉手势。

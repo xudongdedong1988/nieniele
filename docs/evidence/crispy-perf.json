@@ -1,0 +1,29 @@
+{
+  "collectedAt": "2026-12-26T14:05:32+08:00",
+  "environment": {
+    "browser": "Google Chrome 159.0.8154.113 headless=new",
+    "flags": ["--no-sandbox", "--disable-gpu", "--mute-audio", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"],
+    "viewport": "1280x960 dpr=1",
+    "note": "软件光栅（--disable-gpu）保守环境；测量窗口内不做 CDP 读取，结束一次性取数。无头假音频设备下首次 AudioContext 启动耗时会波动（333–583ms），非本轮渲染改动引入。"
+  },
+  "holdShatterSoundOn": {
+    "scenario": "按住 1400ms（约 1.29s 破壳）→ 松开 → 再等 920ms，共约 2.5s",
+    "baseline": { "frames": 149, "samples": 148, "avgMs": 19.03, "medianMs": 16.7, "p95Ms": 16.7, "maxMs": 366.6, "over25ms": 1, "longTasksMs": [333, 50], "maxDomNodes": 400, "heapDeltaKB": 458 },
+    "optimized": { "frames": 149, "samples": 148, "avgMs": 19.37, "medianMs": 16.7, "p95Ms": 16.8, "maxMs": 416.7, "over25ms": 1, "longTasksMs": [374, 52], "maxDomNodes": 619, "heapDeltaKB": 2105 }
+  },
+  "holdShatterSoundOff": {
+    "scenario": "同上，关闭音效以隔离渲染与物理开销",
+    "baseline": { "frames": 155, "avgMs": 17.21, "p95Ms": 16.8, "maxMs": 83.3, "over25ms": 2, "longTasks": [{ "startMs": 31, "durationMs": 64 }] },
+    "optimized": { "frames": 147, "avgMs": 16.78, "p95Ms": 16.8, "maxMs": 33.3, "over25ms": 1, "longTasks": [] }
+  },
+  "holdShatterSoundOnTimestampDiag": {
+    "note": "相对首次按下的毫秒时间戳；验证首个长任务出现在按下后 +1/+6ms（AudioContext 初始化）",
+    "baseline": { "frames": 147, "avgMs": 20.78, "p95Ms": 16.8, "maxMs": 616.6, "over25ms": 1, "longTasks": [{ "startMs": 1, "durationMs": 583 }, { "startMs": 584, "durationMs": 54 }] },
+    "optimized": { "frames": 150, "avgMs": 20.69, "p95Ms": 16.8, "maxMs": 616.7, "over25ms": 1, "longTasks": [{ "startMs": 6, "durationMs": 552 }, { "startMs": 558, "durationMs": 77 }] }
+  },
+  "kneadDentedCore": {
+    "scenario": "碎后软芯按住并连续拖动 20 次（1.2s）+ 松手回弹 0.36s",
+    "baseline": { "frames": 107, "samples": 106, "avgMs": 16.67, "medianMs": 16.7, "p95Ms": 16.7, "maxMs": 16.8, "over25ms": 0, "longTasksMs": [], "maxDomNodes": 278, "heapDeltaKB": 220 },
+    "optimized": { "frames": 112, "samples": 111, "avgMs": 16.67, "medianMs": 16.7, "p95Ms": 16.7, "maxMs": 16.8, "over25ms": 0, "longTasksMs": [], "maxDomNodes": 465, "heapDeltaKB": -687 }
+  }
+}

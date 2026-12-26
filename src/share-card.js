@@ -2,6 +2,7 @@
  * 「今日脆响」分享卡：纯 Canvas 2D 画的 1080×1350（4:5）图片。
  * 零依赖、零网络请求、离线可生成；文字与图只来自页面自己的数据与手写 SVG。
  */
+import { buildCrackNetwork } from './crispy-fx.js';
 
 export const SHARE_CARD_WIDTH = 1080;
 export const SHARE_CARD_HEIGHT = 1350;
@@ -198,7 +199,81 @@ function drawCountBlock(ctx, model, fonts) {
   ctx.restore();
 }
 
-function drawArt(ctx, artImage) {
+function drawShardConfetti(ctx, x, y, size, angle, fill) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.55, -size * 0.2);
+  ctx.lineTo(size * 0.15, -size * 0.55);
+  ctx.lineTo(size * 0.6, size * 0.05);
+  ctx.lineTo(size * 0.25, size * 0.5);
+  ctx.lineTo(-size * 0.48, size * 0.34);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.32, -size * 0.08);
+  ctx.lineTo(size * 0.1, -size * 0.3);
+  ctx.strokeStyle = '#FFF5D6';
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** 画在糖壳肩部的裂纹：过滤掉落入脸部区域（眼/嘴）的点，避免盖住表情。 */
+function drawShoulderCracks(ctx, count) {
+  const origin = { x: 102, y: 110 };
+  const net = buildCrackNetwork({ origin, level: 2, seed: 7001 + count * 31 });
+  const scale = 498 / 320;
+  const inFaceZone = (pt) => {
+    const gx = pt.x + net.origin.x;
+    const gy = pt.y + net.origin.y;
+    return gx > 96 && gx < 224 && gy > 150 && gy < 226;
+  };
+  const keep = (item) => Array.isArray(item.points) && !item.points.some(inFaceZone);
+
+  ctx.save();
+  ctx.translate(505 + net.origin.x * scale, 236 + net.origin.y * scale);
+  ctx.scale(scale, scale);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // 先画高光折射边，再画深琥珀裂口与粉芯细缝
+  for (const b of net.branches.filter(keep)) {
+    ctx.strokeStyle = 'rgba(255, 244, 204, 0.85)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke(new Path2D(b.lineD));
+  }
+  for (const m of net.mains.filter(keep)) {
+    ctx.fillStyle = 'rgba(84, 38, 12, 0.82)';
+    ctx.fill(new Path2D(m.d));
+    ctx.strokeStyle = 'rgba(255, 244, 204, 0.88)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke(new Path2D(m.lineD));
+  }
+  ctx.restore();
+}
+
+function drawCrunchSticker(ctx, fonts) {
+  ctx.save();
+  ctx.translate(566, 274);
+  ctx.rotate((-11 * Math.PI) / 180);
+  roundedRect(ctx, -70 + 5, -26 + 6, 140, 52, 14, INK);
+  roundedRect(ctx, -70, -26, 140, 52, 14, BUTTER, INK, 4);
+  ctx.fillStyle = INK;
+  ctx.font = `900 28px ${fonts.display}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('CRUNCH!', 0, 2);
+  ctx.restore();
+}
+
+function drawArt(ctx, artImage, model, fonts) {
   // 舞台下方的椭圆影子，让桃子落在卡面上
   ctx.save();
   ctx.fillStyle = 'rgba(138, 74, 18, 0.13)';
@@ -209,11 +284,23 @@ function drawArt(ctx, artImage) {
 
   ctx.drawImage(artImage, 505, 236, 498, 498);
 
+  if (model.count > 0) drawShoulderCracks(ctx, model.count);
+
+  // 地面焦糖糖壳纸屑：让画面一眼是“碎糖壳”，不是普通软桃
+  drawShardConfetti(ctx, 552, 754, 28, -0.4, '#F5C35D');
+  drawShardConfetti(ctx, 612, 774, 20, 0.5, '#E09632');
+  drawShardConfetti(ctx, 664, 768, 15, -0.9, '#FFD978');
+  drawShardConfetti(ctx, 846, 772, 18, 0.7, '#F5C35D');
+  drawShardConfetti(ctx, 904, 754, 29, 0.32, '#E09632');
+  drawShardConfetti(ctx, 954, 772, 17, -0.6, '#FFD978');
+
+  drawCrunchSticker(ctx, fonts);
+
   // 糖霜闪光
   sparkle(ctx, 954, 304, 24, BUTTER, 0.95);
   sparkle(ctx, 520, 552, 16, '#FFFFFF', 0.9);
   sparkle(ctx, 984, 610, 14, ACCENT_DEEP, 0.35);
-  sparkle(ctx, 566, 300, 11, '#FFFFFF', 0.95);
+  sparkle(ctx, 566, 318, 11, '#FFFFFF', 0.95);
 }
 
 function drawBottom(ctx, model, fonts) {
@@ -293,7 +380,7 @@ export function drawShareCard(ctx, { model, artImage, fonts = CARD_FONTS }) {
   ctx.clip();
   drawHeader(ctx, model, fonts);
   drawCountBlock(ctx, model, fonts);
-  drawArt(ctx, artImage);
+  drawArt(ctx, artImage, model, fonts);
   drawBottom(ctx, model, fonts);
   ctx.restore();
 
