@@ -776,7 +776,7 @@ function drawCrackLayer(level) {
 
   if (!reducedMotion) {
     spawnStressRing(net.origin, level);
-    spawnCrispChips(4 + level * 3, net.origin, 0.8 + level * 0.22);
+    spawnCrispChips(8 + level * 4, net.origin, 0.8 + level * 0.22);
   }
 }
 
@@ -801,35 +801,44 @@ function shardMarkup(spec, crust) {
 }
 
 /** 硬脆材质的碎糖晶与糖雾：只用棱角几何体，不用软模式的爱心/音符/花朵。 */
-function spawnCrispChips(count, originSvg = crispOrigin, power = 1) {
+function spawnCrispChips(count, originSvg = crispOrigin, power = 1, shattered = false) {
   if (reducedMotion) return;
   const crust = Array.isArray(current.crust) ? current.crust : ['#FFE7A8', '#F5C35D', '#C87A29', '#8E4A14'];
   const pos = svgPointToStagePercent(originSvg);
+  const layer = els.fx.getBoundingClientRect();
   for (let i = 0; i < count; i++) {
     const chip = document.createElement('span');
     const isDust = i % 3 === 2;
     chip.className = isDust ? 'crisp-dust' : 'crisp-chip';
+    if (i % 6 === 0) chip.classList.add('crisp-chip--star');
     chip.setAttribute('aria-hidden', 'true');
-    chip.style.left = `${pos.x.toFixed(2)}%`;
-    chip.style.top = `${pos.y.toFixed(2)}%`;
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.8;
-    const dist = (isDust ? 24 + Math.random() * 34 : 38 + Math.random() * 56) * power;
-    const dx = Math.cos(angle) * dist;
-    const dy = Math.sin(angle) * dist + 22 * power; // 受重力略向下坠
-    const size = isDust ? 2.5 + Math.random() * 3 : 4.5 + Math.random() * 5.5;
-    chip.style.width = `${size.toFixed(1)}px`;
-    chip.style.height = `${(isDust ? size : size * (0.6 + Math.random() * 0.5)).toFixed(1)}px`;
-    chip.style.background = isDust ? '#FFF5D6' : crust[i % crust.length];
+    const angle = (i + Math.random()) * Math.PI * 2 / count;
+    const side = Math.cos(angle);
+    // 裂纹从指下冒糖屑，碎壳时则沿整圈糖壳向外飞。
+    const x = shattered ? 0.5 + side * 0.22 : pos.x / 100;
+    const y = shattered ? 0.5 + Math.sin(angle) * 0.14 : pos.y / 100;
+    const size = (7 + Math.random() * 10) * (isDust ? 0.45 : 1);
+    chip.style.width = `${size}px`;
+    chip.style.height = chip.style.width;
+    chip.style.color = isDust ? '#FFF5D6' : crust[i % crust.length];
+    chip.style.left = `${x * 100}%`;
+    chip.style.top = `${y * 100}%`;
     els.fx.append(chip);
-    const rot = Math.round((Math.random() - 0.5) * 420);
+
+    const reach = shattered ? 0.26 : 0.15 + power * 0.1;
+    const dx = side * reach * (0.55 + Math.random() * 0.45);
+    const lift = 0.08 + Math.random() * reach - Math.sin(angle) * 0.09;
+    const spin = Math.random() * 720 - 360;
+    const pose = (t, height) =>
+      `translate(-50%, -50%) translate(${dx * t * layer.width}px, ${height * layer.height}px) rotate(${spin * t}deg)`;
+    const floor = 0.84 + Math.random() * 0.06 - y;
     const anim = chip.animate([
-      { transform: 'translate(-50%, -50%) scale(0.5) rotate(0deg)', opacity: 0.95 },
-      { transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(${isDust ? 0.35 : 0.8}) rotate(${rot}deg)`, opacity: 0 },
-    ], {
-      duration: isDust ? 360 + Math.random() * 160 : 460 + Math.random() * 240,
-      easing: 'cubic-bezier(0.18, 0.7, 0.32, 1)',
-      fill: 'both',
-    });
+      { transform: pose(0, 0), easing: 'ease-out' },
+      { transform: pose(0.38, -lift), offset: 0.32, easing: 'ease-in' },
+      { transform: pose(0.8, floor), offset: 0.72, opacity: 1, easing: 'ease-out' },
+      { transform: pose(0.91, floor - lift * 0.32), offset: 0.86, easing: 'ease-in' },
+      { transform: pose(1, floor), opacity: 0 },
+    ], { duration: (shattered ? 800 : 560) + Math.random() * 260, fill: 'forwards' });
     const cleanup = () => chip.remove();
     anim.onfinish = cleanup;
     const timer = setTimeout(() => { crumbTimers.delete(timer); cleanup(); }, 1100);
@@ -1085,7 +1094,7 @@ function shatterCrisp() {
   clearTimeout(crunchTimer);
   crunchTimer = setTimeout(() => els.stage.classList.remove('is-crunching'), 380);
   spawnCrispShards();
-  spawnCrispChips(14, crackOrigins[crackOrigins.length - 1] || { x: 160, y: 160 }, 1.5);
+  spawnCrispChips(54, crispOrigin, 1.5, true);
   if (!reducedMotion) spawnStressRing(crackOrigins[crackOrigins.length - 1] || { x: 160, y: 160 }, 3);
   spawnRise('咔嚓！', { left: 27, top: 20 });
   addCrispBreak(profile, current.id);
@@ -1122,6 +1131,7 @@ function recoatCrisp() {
   lastGaugeLevel = -1;
   lastGaugeCrispLevel = -1;
   els.shard.replaceChildren();
+  els.fx.replaceChildren();
   els.squishy.innerHTML = current.art;
   els.squishy.classList.remove('is-core', 'is-squeezing', 'is-straining');
   els.squishy.style.translate = '';
@@ -1200,7 +1210,7 @@ function beginPress() {
       }
       lastPhrase = '';
       setReaction(`“${choosePhrase()}”`, { phrase: true, pop: true });
-      spawnCrispChips(3, crispOrigin, 0.65);
+      if (!result.newLevels.length) spawnCrispChips(8, crispOrigin, 0.65);
       if (result.newLevels.length || crisp.pressure > 0) spawnStressRing(crispOrigin, result.newLevels.length ? result.level : 0);
       syncCrispGauge();
       updateHint();

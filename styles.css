@@ -416,11 +416,17 @@ button, input, textarea { font-family: inherit; }
   pointer-events: none; will-change: transform, opacity;
 }
 .crisp-chip {
+  background: linear-gradient(105deg, #ffffffab, #ffffff52 50%, transparent 51%), currentColor;
   position: absolute; z-index: 8; display: block; border-radius: 1px;
   clip-path: polygon(12% 0, 100% 22%, 76% 100%, 0 78%);
   pointer-events: none; will-change: transform, opacity;
 }
+.crisp-chip--star {
+  background: white;
+  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
+}
 .crisp-dust {
+  background: currentColor;
   position: absolute; z-index: 8; display: block; border-radius: 50%;
   pointer-events: none; will-change: transform, opacity;
 }

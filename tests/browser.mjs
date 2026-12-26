@@ -831,6 +831,7 @@ try {
   s = await snapshot();
   assert.equal(s.count, 0);
   assert.equal(s.crackLayers, 0, '第一下（20）还不到 25，不应出现裂纹');
+  assert.ok(await evaluate("document.querySelectorAll('.crisp-chip--star').length > 0"), '轻敲应冒糖屑');
   await tapCrisp();
   s = await snapshot();
   assert.equal(s.crackLayers, 1, '第二下应出现第 1 级裂纹');
@@ -880,6 +881,7 @@ try {
   await shot('desktop-crispy-core');
   s = await snapshot();
   assert.equal(s.count, 1, '捏软芯不增加脆响');
+  assert.equal(await evaluate("document.querySelectorAll('.crisp-chip--star').length"), 0, '糖屑应消失，软芯不再冒糖屑');
   assert.equal(s.core, true);
   assert.ok(s.sq > 0.12, `糖壳碎后软芯应可被捏：sq=${s.sq}`);
   const corePose = await pose();
@@ -1152,17 +1154,17 @@ try {
     const sPressEarly = await snapshot();
     assert.equal(sPressEarly.straining, true, '按下后压力约 20% 即应进入吃力表情（不再等到 63.6%）');
     await pause(260);
-    await call('Page.captureScreenshot', { format: 'png' });
     const pMid = (await snapshot()).pressureNow;
     await pause(200);
-    await call('Page.captureScreenshot', { format: 'png' });
     const pLater = (await snapshot()).pressureNow;
     assert.ok(pLater > pMid && pMid >= 20, `按住时壳压单调增长：pMid=${pMid} → pLater=${pLater}`);
     await mouseUp(centerPx.cx, centerPx.cy);
+    const releasedPressure = (await snapshot()).pressureNow;
+    assert.ok(releasedPressure >= pLater);
     await pause(160);
     const sRelax = await snapshot();
     assert.equal(sRelax.straining, false, '松手后吃力表情恢复');
-    assert.equal(sRelax.pressureNow, pLater, '糖壳裂纹/损伤压力保留，不随松手清零');
+    assert.equal(sRelax.pressureNow, releasedPressure, '糖壳裂纹/损伤压力保留，不随松手清零');
     assert.equal(sRelax.gaugeHidden, false);
     assert.equal(sRelax.meterHidden, true, '原今日进度条 #meter 在脆皮模式仍保持隐藏契约');
 
@@ -1205,6 +1207,14 @@ try {
       await mouseUp(cp.x + 20, cp.y + 8);
       await settle(6000);
     }
+    // 外层 transform 复位后，内芯轮廓还可能短暂摆动。
+    let lastOutline;
+    assert.ok(await waitFor(async () => {
+      const outline = await evaluate("document.querySelector('#peach-body-clip path').getAttribute('d')");
+      const stable = outline === lastOutline;
+      lastOutline = outline;
+      return stable;
+    }, 4000, 250), '软芯轮廓应停止摆动');
     await shot('desktop-crispy-r2-remnants-dent');
     const dentInfo = await evaluate(`(() => {
       const p = document.querySelector('#peach-body-clip path');
@@ -1338,6 +1348,25 @@ try {
   await waitFor(async () => !(await snapshot()).toastOn, 3200);
   await shot('mobile-390-crispy');
   note('390 脆皮手机视图', '手机切到脆皮捏捏：标题、糖壳卡、统计与舞台都在屏宽内，未有横向溢出');
+
+  const sugarCount = () => evaluate("document.querySelectorAll('.crisp-chip--star').length");
+
+  const mobileShell = await rectOf('#stage');
+  await touchStart([{ x: mobileShell.cx - 32, y: mobileShell.cy, id: 1 }]);
+  assert.ok(await waitFor(async () => (await snapshot()).crackLayers > 0));
+  const cracking = await sugarCount();
+  assert.ok(cracking > 0, '长按开裂应冒糖屑');
+  assert.ok(await waitFor(async () => (await snapshot()).core));
+  await touchEnd();
+  assert.ok(await sugarCount() > cracking, '碎壳时应比开裂时飞出更多糖屑');
+  await pause(180);
+  await shot('mobile-390-crispy-burst');
+  s = await snapshot();
+  assert.equal(s.sw, s.iw, '糖屑飞散时不能撑宽页面');
+  assert.equal(s.count, 1);
+  await evaluate("document.getElementById('recoat').click()");
+  assert.equal(await sugarCount(), 0, '重新裹壳立即清掉糖屑');
+  note('390 脆皮粒子', '单指长按开裂、碎壳时粒子增多，重新裹壳立即清理');
 
   // 15b. 脆皮双指真实触摸加速（必须在打开任何手机 <dialog> 之前测，绕开无头 Chrome touch-after-dialog CDP bug）
   const cmStage = await rectOf('#stage');
@@ -1495,6 +1524,7 @@ try {
   s = await snapshot();
   assert.equal(s.core, true);
   assert.equal(s.shards, 4, '减少动态效果时用 4 片静态糖壳代替飞散动画');
+  assert.equal(await sugarCount(), 0, '减少动态效果时不生成糖屑');
   assert.equal(await evaluate(`document.querySelectorAll('#fx-layer .fx-particle, #fx-layer .fx-rise').length`), 0, '减少动态效果不生成粒子');
   await shot('desktop-reduced-crispy');
   await mouseUp(rcCenter.cx, rcCenter.cy);
